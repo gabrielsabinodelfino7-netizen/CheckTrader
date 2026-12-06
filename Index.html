@@ -752,7 +752,7 @@ html.ct-locked #ct-gate{display:grid}
       <label class="ct-chk"><input type="checkbox" id="ct-remember"> Lembrar neste dispositivo por 30 dias</label>
       <button type="submit" class="pri" id="ct-go">Entrar</button>
       <p id="ct-err" class="ct-err" role="alert"></p>
-      <div class="ct-links"><a id="ct-first">Primeiro acesso / gerar chaves</a><a id="ct-reset">Limpar login salvo neste dispositivo</a></div>
+      <div class="ct-links"><a id="ct-reset">Limpar login salvo neste dispositivo</a></div>
     </form>
 
     <form id="ct-v-setup" hidden autocomplete="off">
@@ -984,7 +984,6 @@ async function doSetup(ev){
 function bindUI(){
   $g('ct-v-login').addEventListener('submit',doLogin);
   $g('ct-v-setup').addEventListener('submit',doSetup);
-  $g('ct-first').addEventListener('click',function(){view('ct-v-setup');$g('ct-s-out').hidden=true});
   $g('ct-back').addEventListener('click',showLogin);
   $g('ct-s-done').addEventListener('click',showLogin);
   $g('ct-retry').addEventListener('click',showLogin);
