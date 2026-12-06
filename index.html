@@ -2,6 +2,18 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate">
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://i.imgur.com; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <script>
+  /* Anti-clickjacking: só permite iframe da mesma origem (usado na aba Backtest). */
+  (function(){try{if(window.top!==window.self){void window.top.location.href}}catch(e){document.documentElement.innerHTML=''}})();
+  /* Modo Backtest: mesmo app em ?bt=1 com banco, nuvem e regras 100% isolados. */
+  window.__BT=/[?&]bt=1(&|$)/.test(location.search);
+  if(window.__BT)document.documentElement.className+=' bt-mode';
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>CheckTrader</title>
   <link rel="icon" href="https://i.imgur.com/e9gJLCB.png" referrerpolicy="no-referrer">
@@ -11,8 +23,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" integrity="sha384-fCAW/rDWORTbQXSiB7mOg0QtQ5c+r0f544y6XoKjuVva0nMBlCpNUjiFeG5iMdS3" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
 /* ===== Tokens ===== */
 :root{
@@ -686,6 +698,383 @@ svg#eq,svg#bar-chart{touch-action:pan-y;-webkit-user-select:none;user-select:non
 </style>
 </head>
 <body class="booting">
+<!-- ============ CheckTrader · Camada de segurança: login, chaves e criptografia no navegador ============ -->
+<style id="ct-gate-style">
+html.ct-locked body{overflow:hidden}
+html.ct-locked .app,html.ct-locked #sync-splash,html.ct-locked #lg-bottom-nav,html.ct-locked #bt-overlay{visibility:hidden!important}
+#ct-gate{position:fixed;inset:0;z-index:100000;display:none;place-items:center;padding:20px;background:radial-gradient(circle at 18% 18%,var(--a-bg),transparent 46%),radial-gradient(circle at 82% 82%,var(--w-bg),transparent 46%),var(--bg);overflow:auto;font:14px/1.5 var(--font);color:var(--t)}
+html.ct-locked #ct-gate{display:grid}
+#ct-gate .ct-card{width:100%;max-width:448px;background:var(--c);border:1px solid var(--b2);border-radius:var(--r-lg);box-shadow:0 24px 60px rgba(0,0,0,.42),var(--shadow);padding:26px 24px;display:flex;flex-direction:column;gap:14px}
+#ct-gate .ct-brand{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:17px}
+#ct-gate .ct-brand-l{display:flex;align-items:center;gap:10px}
+#ct-gate .ct-brand i{width:36px;height:36px;border-radius:11px;background:var(--a-bg);color:var(--a);display:grid;place-items:center;font-style:normal;border:1px solid color-mix(in srgb,var(--a) 35%,transparent)}
+#ct-gate .ct-brand i svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ct-gate .ct-brand small{display:block;font-weight:500;font-size:12px;color:var(--m)}
+#ct-gate .ct-shield{padding:4px 9px;border-radius:99px;background:var(--w-bg);color:var(--w);font:700 10.5px/1 var(--mono);letter-spacing:.05em}
+#ct-gate h2{font-size:18px;margin:2px 0 0}
+#ct-gate p{color:var(--m);font-size:13px;margin:0}
+#ct-gate form{display:flex;flex-direction:column;gap:12px}
+#ct-gate label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--t)}
+#ct-gate .ct-pw-wrap{position:relative;display:flex;align-items:center}
+#ct-gate .ct-pw-wrap input{padding-right:68px}
+#ct-gate .ct-pw-tg{position:absolute;right:6px;min-height:32px!important;padding:0 9px!important;font-size:11.5px!important;border-radius:6px!important;background:var(--c2);color:var(--m)}
+#ct-gate input[type=password],#ct-gate input[type=text]{width:100%;min-height:44px;padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--b2);background:var(--i);color:var(--t);font:15px var(--font)}
+#ct-gate input[readonly]{font:12px var(--mono);min-height:40px}
+#ct-gate input:focus{outline:2px solid var(--a);outline-offset:1px}
+#ct-gate label.ct-chk{flex-direction:row;align-items:center;gap:8px;font-weight:500;color:var(--m);cursor:pointer}
+#ct-gate button{min-height:44px;padding:0 16px;border-radius:var(--r-sm);border:1px solid var(--b2);background:var(--c2);color:var(--t);font:600 14px var(--font);cursor:pointer}
+#ct-gate button.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
+#ct-gate button:disabled{opacity:.55;cursor:wait}
+#ct-gate .ct-err{color:var(--l);font-weight:600;min-height:1.2em}
+#ct-gate .ct-ok{color:var(--w);font-weight:600}
+#ct-gate .ct-links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px}
+#ct-gate .ct-links a{color:var(--a);cursor:pointer;text-decoration:underline}
+#ct-gate .ct-row{display:flex;gap:8px}
+#ct-gate .ct-row input{flex:1}
+#ct-gate .ct-row button{min-height:40px;padding:0 12px;font-size:12.5px}
+#ct-gate ol{margin:0;padding-left:20px;color:var(--m);font-size:12.5px;display:flex;flex-direction:column;gap:4px}
+#ct-gate [hidden]{display:none!important}
+</style>
+
+<div id="ct-gate" role="dialog" aria-modal="true" aria-labelledby="ct-g-title">
+  <div class="ct-card">
+    <div class="ct-brand">
+      <div class="ct-brand-l"><i aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></i><div>CheckTrader<small>Cofre criptografado · Ponta a ponta</small></div></div>
+      <span class="ct-shield">AES-256</span>
+    </div>
+
+    <div id="ct-v-load"><p id="ct-load-msg">Verificando o servidor…</p></div>
+
+    <form id="ct-v-login" hidden autocomplete="on">
+      <div><h2 id="ct-g-title">Desbloquear terminal</h2><p>Digite sua senha mestra. Ela nunca sai deste navegador: os dados no Drive e no aparelho ficam criptografados em AES-256-GCM.</p></div>
+      <input type="text" name="username" autocomplete="username" value="checktrader" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <label>Senha mestra<div class="ct-pw-wrap"><input id="ct-pw" type="password" autocomplete="current-password" required><button type="button" class="ct-pw-tg" data-pw-tg="ct-pw">Mostrar</button></div></label>
+      <label class="ct-chk"><input type="checkbox" id="ct-remember"> Lembrar neste dispositivo por 30 dias</label>
+      <button type="submit" class="pri" id="ct-go">Entrar</button>
+      <p id="ct-err" class="ct-err" role="alert"></p>
+      <div class="ct-links"><a id="ct-first">Primeiro acesso / gerar chaves</a><a id="ct-reset">Limpar login salvo neste dispositivo</a></div>
+    </form>
+
+    <form id="ct-v-setup" hidden autocomplete="off">
+      <div><h2>Primeiro acesso</h2><p>Crie a senha mestra (guarde-a bem: sem ela ninguém, nem o Google, consegue descriptografar seus dados). Você copiará dois valores para o Apps Script uma única vez.</p></div>
+      <label>Nova senha (mínimo 12 caracteres — prefira uma frase longa)<div class="ct-pw-wrap"><input id="ct-s-pw1" type="password" autocomplete="new-password" minlength="12" required><button type="button" class="ct-pw-tg" data-pw-tg="ct-s-pw1">Mostrar</button></div></label>
+      <label>Repita a senha<div class="ct-pw-wrap"><input id="ct-s-pw2" type="password" autocomplete="new-password" minlength="12" required><button type="button" class="ct-pw-tg" data-pw-tg="ct-s-pw2">Mostrar</button></div></label>
+      <button type="submit" class="pri" id="ct-s-go">Gerar chaves de segurança</button>
+      <p id="ct-s-err" class="ct-err" role="alert"></p>
+      <div id="ct-s-out" hidden>
+        <p class="ct-ok">Chaves geradas! Agora, no editor do Google Apps Script:</p>
+        <ol>
+          <li>Abra <b>Configurações do projeto</b> (engrenagem) › <b>Propriedades do script</b>.</li>
+          <li>Adicione as duas propriedades abaixo com exatamente estes valores e salve.</li>
+          <li>Vá em <b>Implantar › Gerenciar implantações › lápis › Nova versão › Implantar</b>.</li>
+        </ol>
+        <label>CHECKTRADER_SALT<div class="ct-row"><input id="ct-o-salt" type="text" readonly><button type="button" data-copy="ct-o-salt">Copiar</button></div></label>
+        <label>CHECKTRADER_AUTH_HASH<div class="ct-row"><input id="ct-o-hash" type="text" readonly><button type="button" data-copy="ct-o-hash">Copiar</button></div></label>
+        <button type="button" class="pri" id="ct-s-done">Já configurei — fazer login</button>
+      </div>
+      <div class="ct-links"><a id="ct-back">Voltar ao login</a></div>
+    </form>
+
+    <div id="ct-v-fatal" hidden><p class="ct-err" id="ct-fatal-msg"></p><button type="button" class="pri" id="ct-retry">Tentar novamente</button></div>
+  </div>
+</div>
+
+<script id="ct-auth-module">
+(function(){
+'use strict';
+/* URL pública da API (ela é inútil sem a chave derivada da senha). O override só vale em localhost, para testes. */
+var PROD_API='https://script.google.com/macros/s/AKfycbyHNm9lFWHgG-AWqln4mdSUrn7-RVJyPjs5aJdzWN_taTN9aS7MP6fxKXeErZAjqlaMiw/exec';
+var LS,SS;try{LS=window.localStorage;SS=window.sessionStorage}catch(e){LS=SS=null}
+var local=(location.hostname==='localhost'||location.hostname==='127.0.0.1');
+var API_URL=(local&&LS&&LS.getItem('ct_api_override'))||PROD_API;
+var BT=!!window.__BT;
+var DB=BT?'bt':'main';
+var K_SALT='ct_auth_salt',K_VER='ct_auth_ver',K_REM='ct_auth_rem',K_SES='ct_auth_ses',K_MSG='ct_gate_msg';
+var ITER=600000,REMEMBER_MS=30*24*3600*1000,NET_TIMEOUT=15000;
+var te=new TextEncoder(),td=new TextDecoder();
+var $g=function(id){return document.getElementById(id)};
+var session=null,localSeq=0,resolveReady,ready=new Promise(function(r){resolveReady=r});
+
+/* ---------- utilidades ---------- */
+function hex(u){return Array.prototype.map.call(u,function(b){return b.toString(16).padStart(2,'0')}).join('')}
+function b64(u){var s='',C=0x8000;for(var i=0;i<u.length;i+=C)s+=String.fromCharCode.apply(null,u.subarray(i,i+C));return btoa(s)}
+function unb64(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+function rnd(n){return crypto.getRandomValues(new Uint8Array(n))}
+async function sha256hex(txt){return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(txt))))}
+function aad(db){return te.encode('checktrader:'+db)}
+
+/* senha -> PBKDF2 (600k) -> HKDF -> { chave de acesso (vai ao servidor), chave de criptografia (nunca sai) } */
+async function kdf(password,saltB64){
+  var base=await crypto.subtle.importKey('raw',te.encode(String(password).normalize('NFKC')),'PBKDF2',false,['deriveBits']);
+  var master=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unb64(saltB64),iterations:ITER},base,256);
+  var hk=await crypto.subtle.importKey('raw',master,'HKDF',false,['deriveBits']);
+  var d=async function(info){return new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:te.encode(info)},hk,256))};
+  return {auth:hex(await d('checktrader-auth-v1')),encRaw:await d('checktrader-enc-v1')};
+}
+async function makeSession(auth,encRaw){
+  var raw=new Uint8Array(encRaw);
+  var key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
+  return {auth:auth,encRaw:raw,key:key};
+}
+async function encrypt(db,obj){
+  var iv=rnd(12),pt=te.encode(JSON.stringify(obj));
+  var ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:aad(db)},session.key,pt);
+  return JSON.stringify({v:2,alg:'AES-GCM',db:db,iv:b64(iv),ct:b64(new Uint8Array(ct)),ts:Date.now()});
+}
+async function decrypt(db,envStr,key){
+  var env=JSON.parse(envStr);
+  if(env.db!==db)throw new Error('db');
+  var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(env.iv),additionalData:aad(db)},key||session.key,unb64(env.ct));
+  return JSON.parse(td.decode(pt));
+}
+
+/* ---------- criptografia em repouso também no localStorage ---------- */
+async function saveLocal(storageKey,obj){
+  if(!session||!LS)return false;
+  var seq=++localSeq;
+  var snap=JSON.parse(JSON.stringify(obj));
+  var enc=await encrypt('local:'+DB,snap);
+  if(seq===localSeq){try{LS.setItem(storageKey,enc)}catch(e){}}
+  return true;
+}
+async function loadLocal(storageKey,legacyPsiKey){
+  if(!session||!LS)return null;
+  var raw=null;try{raw=LS.getItem(storageKey)}catch(e){}
+  var data=null,migrated=false;
+  if(raw){
+    try{
+      var p=JSON.parse(raw);
+      if(p&&p.v===2&&p.alg==='AES-GCM'&&typeof p.ct==='string'){
+        data=await decrypt('local:'+DB,raw);
+      }else if(p&&typeof p==='object'&&!Array.isArray(p)&&Array.isArray(p.trades)){
+        data=p;migrated=true; /* dados locais antigos em texto puro: migra p/ AES-GCM */
+      }
+    }catch(e){data=null}
+  }
+  if(legacyPsiKey){
+    try{
+      var psRaw=LS.getItem(legacyPsiKey);
+      if(psRaw){
+        var ps=JSON.parse(psRaw);
+        if(ps&&typeof ps==='object'&&!Array.isArray(ps)&&Object.keys(ps).length){
+          data=data||{trades:[]};
+          data.sessions=Object.assign({},ps,data.sessions||{});
+          migrated=true;
+        }
+        LS.removeItem(legacyPsiKey);
+      }
+    }catch(e){}
+  }
+  if(migrated&&data){try{await saveLocal(storageKey,data)}catch(e){}}
+  return data;
+}
+
+/* ---------- rede ---------- */
+async function raw(bodyObj){
+  var ctrl=new AbortController(),t=setTimeout(function(){ctrl.abort()},NET_TIMEOUT);
+  try{
+    var res=await fetch(API_URL,{method:'POST',body:JSON.stringify(bodyObj),headers:{'Content-Type':'text/plain;charset=utf-8'},cache:'no-store',signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    var txt=await res.text();
+    try{return JSON.parse(txt)}catch(e){return {status:'error',code:'legacy',message:'Servidor desatualizado: publique a nova versão do Apps Script (veja SEGURANCA.md).'}}
+  }finally{clearTimeout(t)}
+}
+
+/* ---------- sessão persistida ---------- */
+function saveSession(remember){
+  if(!SS)return;
+  var o=JSON.stringify({a:session.auth,e:b64(session.encRaw)});
+  try{SS.setItem(K_SES,o)}catch(e){}
+  if(remember&&LS){try{LS.setItem(K_REM,JSON.stringify({a:session.auth,e:b64(session.encRaw),x:Date.now()+REMEMBER_MS}))}catch(e){}}
+}
+function clearSession(){try{SS&&SS.removeItem(K_SES);LS&&LS.removeItem(K_REM)}catch(e){}}
+async function restore(){
+  try{
+    var s=SS&&SS.getItem(K_SES);
+    if(s){var o=JSON.parse(s);return await makeSession(o.a,unb64(o.e))}
+    var r=LS&&LS.getItem(K_REM);
+    if(r){var p=JSON.parse(r);if(p.x>Date.now())return await makeSession(p.a,unb64(p.e));LS.removeItem(K_REM)}
+  }catch(e){clearSession()}
+  return null;
+}
+function unlock(){
+  document.documentElement.classList.remove('ct-locked');
+  resolveReady(session);
+}
+function relock(msg){
+  clearSession();
+  try{if(msg&&SS)SS.setItem(K_MSG,msg)}catch(e){}
+  try{if(window.parent&&window.parent!==window&&window.parent.CTAuth){window.parent.CTAuth.relock(msg);return}}catch(e){}
+  location.reload();
+}
+
+/* ---------- interface do login ---------- */
+var state={salt:null,online:true};
+function view(id){['ct-v-load','ct-v-login','ct-v-setup','ct-v-fatal'].forEach(function(v){$g(v).hidden=(v!==id)})}
+function fatal(msg){$g('ct-fatal-msg').textContent=msg;view('ct-v-fatal')}
+function setBusy(btn,on,txt){btn.disabled=on;if(txt)btn.dataset.t=btn.dataset.t||btn.textContent;btn.textContent=on?(txt||'…'):(btn.dataset.t||btn.textContent)}
+
+async function showLogin(){
+  view('ct-v-load');$g('ct-load-msg').textContent='Verificando o servidor…';
+  var cachedSalt=LS&&LS.getItem(K_SALT),hasVer=!!(LS&&LS.getItem(K_VER));
+  var j=null;
+  try{j=await raw({a:'ping'})}catch(e){j=null}
+  if(j&&j.status==='success'){
+    state.online=true;
+    if(!j.configured){view('ct-v-setup');$g('ct-s-out').hidden=true;return}
+    state.salt=j.salt;try{LS&&LS.setItem(K_SALT,j.salt)}catch(e){}
+  }else if(j&&j.code==='legacy'){
+    return fatal(j.message);
+  }else{
+    state.online=false;
+    if(cachedSalt&&hasVer){state.salt=cachedSalt}
+    else return fatal('Sem conexão com o servidor. Verifique a internet para o primeiro acesso neste dispositivo.');
+  }
+  var msg='';try{msg=(SS&&SS.getItem(K_MSG))||'';SS&&SS.removeItem(K_MSG)}catch(e){}
+  $g('ct-err').textContent=msg||(state.online?'':'Sem conexão — entrando no modo offline (dados locais criptografados).');
+  view('ct-v-login');
+  setTimeout(function(){$g('ct-pw').focus()},50);
+}
+
+async function doLogin(ev){
+  ev.preventDefault();
+  var btn=$g('ct-go'),err=$g('ct-err');err.textContent='';
+  var pw=$g('ct-pw').value;if(!pw)return;
+  setBusy(btn,true,'Derivando chaves…');
+  try{
+    var d=await kdf(pw,state.salt),sess=await makeSession(d.auth,d.encRaw);
+    var ver=null;try{ver=JSON.parse(LS.getItem(K_VER)||'null')}catch(e){}
+    var verOk=false;
+    if(ver&&ver.salt===state.salt){
+      try{var chk=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(ver.iv),additionalData:aad('verify')},sess.key,unb64(ver.ct));verOk=(td.decode(chk)==='checktrader-ok')}catch(e){verOk=false}
+      if(!verOk&&!state.online){err.textContent='Senha incorreta.';return}
+    }
+    if(!verOk){
+      if(!state.online){err.textContent='Sem conexão para validar a senha neste dispositivo.';return}
+      var r=await raw({a:'auth',k:d.auth});
+      if(r.status!=='success'){err.textContent=r.message||'Falha ao validar a senha.';return}
+      var iv=rnd(12),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:aad('verify')},sess.key,te.encode('checktrader-ok'));
+      try{LS.setItem(K_VER,JSON.stringify({salt:state.salt,iv:b64(iv),ct:b64(new Uint8Array(ct))}))}catch(e){}
+    }
+    session=sess;saveSession($g('ct-remember').checked);
+    $g('ct-pw').value='';
+    unlock();
+  }catch(e){
+    err.textContent=(e&&e.name==='AbortError')?'Tempo esgotado. Tente novamente.':'Não foi possível entrar. Tente novamente.';
+  }finally{setBusy(btn,false)}
+}
+
+async function doSetup(ev){
+  ev.preventDefault();
+  var err=$g('ct-s-err'),btn=$g('ct-s-go');err.textContent='';
+  var p1=$g('ct-s-pw1').value,p2=$g('ct-s-pw2').value;
+  if(p1.length<12){err.textContent='Use pelo menos 12 caracteres.';return}
+  if(p1!==p2){err.textContent='As senhas não conferem.';return}
+  if(/^(.)\1+$/.test(p1)){err.textContent='Senha fraca demais.';return}
+  setBusy(btn,true,'Gerando chaves…');
+  try{
+    var salt=b64(rnd(16)),d=await kdf(p1,salt),h=await sha256hex(d.auth);
+    $g('ct-o-salt').value=salt;$g('ct-o-hash').value=h;
+    $g('ct-s-out').hidden=false;
+    $g('ct-s-pw1').value='';$g('ct-s-pw2').value='';
+    try{LS&&LS.removeItem(K_VER)}catch(e){}
+  }catch(e){err.textContent='Falha ao gerar as chaves neste navegador.'}
+  finally{setBusy(btn,false)}
+}
+
+function bindUI(){
+  $g('ct-v-login').addEventListener('submit',doLogin);
+  $g('ct-v-setup').addEventListener('submit',doSetup);
+  $g('ct-first').addEventListener('click',function(){view('ct-v-setup');$g('ct-s-out').hidden=true});
+  $g('ct-back').addEventListener('click',showLogin);
+  $g('ct-s-done').addEventListener('click',showLogin);
+  $g('ct-retry').addEventListener('click',showLogin);
+  $g('ct-reset').addEventListener('click',function(){
+    try{LS.removeItem(K_VER);LS.removeItem(K_SALT)}catch(e){}clearSession();
+    $g('ct-err').textContent='Login salvo removido. Entre novamente.';showLogin();
+  });
+  document.querySelectorAll('#ct-gate [data-pw-tg]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var inp=$g(b.getAttribute('data-pw-tg'));if(!inp)return;
+      var show=(inp.type==='password');
+      inp.type=show?'text':'password';
+      b.textContent=show?'Ocultar':'Mostrar';
+    });
+  });
+  document.querySelectorAll('#ct-gate [data-copy]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var i=$g(b.getAttribute('data-copy'));i.select();
+      var done=function(){var t=b.textContent;b.textContent='Copiado';setTimeout(function(){b.textContent=t},1200)};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(i.value).then(done,function(){document.execCommand('copy');done()});
+      else{document.execCommand('copy');done()}
+    });
+  });
+}
+
+/* ---------- API usada pelo aplicativo ---------- */
+async function pushBody(db,obj){
+  if(!session)throw new Error('Aplicativo bloqueado.');
+  return JSON.stringify({a:'put',k:session.auth,db:db,data:await encrypt(db,obj)});
+}
+function pullBody(db){
+  if(!session)throw new Error('Aplicativo bloqueado.');
+  return JSON.stringify({a:'get',k:session.auth,db:db});
+}
+/* Converte a resposta do servidor no objeto de dados (ou {} se a nuvem estiver vazia). */
+async function decodePull(rawText,db){
+  var j;try{j=JSON.parse(rawText)}catch(e){throw new Error('Servidor desatualizado: publique a nova versão do Apps Script.')}
+  if(j&&j.status==='error'){
+    if(j.code==='auth')relock(j.message);
+    throw new Error(j.code?j.message:'Servidor desatualizado: publique a nova versão do Apps Script.');
+  }
+  var d=j&&j.data;
+  if(d==null||d==='')return {};
+  var env;try{env=JSON.parse(d)}catch(e){throw new Error('Dados da nuvem ilegíveis.')}
+  if(env&&env.v===2&&env.ct){
+    try{return await decrypt(db,d)}
+    catch(e){throw new Error('Não foi possível descriptografar os dados da nuvem com esta senha. Nada foi sobrescrito.')}
+  }
+  if(env&&Array.isArray(env.trades)){
+    /* Dados antigos em texto puro: usa agora e regrava criptografado em seguida. */
+    setTimeout(function(){try{if(typeof setPendingSync==='function')setPendingSync(true);if(typeof pushToCloud==='function')pushToCloud()}catch(e){}},1200);
+    return env;
+  }
+  throw new Error('Formato de dados da nuvem desconhecido.');
+}
+
+window.CTAuth={
+  API_URL:API_URL,DB:DB,ready:ready,
+  get session(){return session},
+  pushBody:pushBody,pullBody:pullBody,decodePull:decodePull,
+  saveLocal:saveLocal,loadLocal:loadLocal,
+  lock:function(){clearSession();location.reload()},
+  relock:relock
+};
+window.CT_API_URL=API_URL;
+
+/* ---------- inicialização ---------- */
+async function boot(){
+  if(!(window.crypto&&crypto.subtle)){
+    document.documentElement.classList.add('ct-locked');
+    return fatal('Este navegador/endereço não oferece criptografia segura. Abra o site por https.');
+  }
+  bindUI();
+  /* O Backtest (iframe) reaproveita a sessão já desbloqueada no CheckTrader principal. */
+  if(BT){
+    try{
+      var ps=window.parent!==window&&window.parent.CTAuth&&window.parent.CTAuth.session;
+      if(ps){session=await makeSession(ps.auth,ps.encRaw);unlock();return}
+    }catch(e){}
+  }
+  var r=await restore();
+  if(r){session=r;unlock();return}
+  document.documentElement.classList.add('ct-locked');
+  await showLogin();
+}
+document.documentElement.classList.add('ct-locked');
+boot().catch(function(){fatal('Erro ao iniciar a proteção. Recarregue a página.')});
+})();
+</script>
+
 
 <!-- TELA DE ABERTURA E SINCRONIZAÇÃO EM PRIMEIRO PLANO -->
 <div id="sync-splash" role="status" aria-live="polite" aria-label="Sincronizando com o banco de dados">
@@ -1121,7 +1510,8 @@ const money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const num=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isNaN(v)?0:v};
 const cls=v=>v>=0?'w':'l';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const K='winpro_v3_tax';
+const K=window.__BT?'winpro_v3_tax_bt':'winpro_v3_tax';
+const CT_DB=window.__BT?'bt':'main';
 const DEF={
   trades:[],
   cashflows:[],
@@ -1160,7 +1550,7 @@ const CF_META={
 };
 
 let S, eqMode='cap', eqPeriod='ALL', repPreset='ALL';
-try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+/* Dados locais são descriptografados somente após o login em CTAuth.loadLocal */
 S=Object.assign(JSON.parse(JSON.stringify(DEF)),S||{});
 if(!Array.isArray(S.trades))S.trades=[];
 if(!Array.isArray(S.cashflows))S.cashflows=[];
@@ -1173,10 +1563,11 @@ if(!Array.isArray(S.cleanRule.emotions))S.cleanRule.emotions=['Focado / Discipli
 if(typeof S.rCutoffDate!=='string')S.rCutoffDate='';
 if(!S.taxStatus)S.taxStatus={};
 
-function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function save(){try{if(window.CTAuth&&CTAuth.session)CTAuth.saveLocal(K,S)}catch(e){}}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('s');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('s'),2800)}
 const nowLocalISO=()=>{const n=new Date();n.setMinutes(n.getMinutes()-n.getTimezoneOffset());return n.toISOString().slice(0,16)};
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const refYMD=()=>window.__BT&&S&&Array.isArray(S.trades)&&S.trades.length?String(S.trades[S.trades.length-1].datetime||'').slice(0,10)||todayStr():todayStr();
 const fmtDateBR=ymd=>{if(!ymd)return '—';const s=String(ymd).trim(),m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);if(m)return `${String(m[3]).padStart(2,'0')}/${String(m[2]).padStart(2,'0')}/${m[1]}`;return s.split('-').reverse().join('/')};
 const fmtDT=dt=>{if(!dt)return '—';const s=String(dt).trim();return s.length>=16?`${fmtDateBR(s.slice(0,10))} ${s.slice(11,16)}`:fmtDateBR(s.slice(0,10))};
 
@@ -1212,7 +1603,7 @@ function checkDayChange(){
     dashboardDate=currentDate;
     render();
     const now=nowLocalISO();
-    if($('dt').value && $('dt').value.slice(0,10)!==currentDate) $('dt').value=now;
+    if(!window.__BT && $('dt').value && $('dt').value.slice(0,10)!==currentDate) $('dt').value=now;
     if($('cf-dt').value && $('cf-dt').value.slice(0,10)!==currentDate) $('cf-dt').value=now;
   }
 }
@@ -1297,7 +1688,7 @@ function tab(k){
   const wasHidden=$('t-'+k)&&$('t-'+k).hidden;
   TABS.forEach(([t])=>{$('t-'+t).hidden=t!==k;document.querySelector(`[data-t=${t}]`).classList.toggle('on',t===k)});
   if(wasHidden)window.scrollTo({top:0,behavior:'instant'});
-  if(k==='trade'&&$('dt'))$('dt').value=nowLocalISO();
+  if(k==='trade'&&$('dt')&&!window.__BT)$('dt').value=nowLocalISO();
   if(k==='hist')renderHist();
   if(k==='rep'){if(repPreset==='ALL')syncRepDatesAll();renderRep();}
   if(k==='setups')renderSetups();
@@ -1322,7 +1713,7 @@ function setEqPeriod(p){
   const row=$('eq-custom-row');
   if(row) row.hidden=(p!=='CUSTOM');
   if(p==='CUSTOM'){
-    const sEl=$('eq-start'), eEl=$('eq-end'), td=todayStr();
+    const sEl=$('eq-start'), eEl=$('eq-end'), td=refYMD();
     if(sEl && !sEl.value) sEl.value=td.slice(0,8)+'01';
     if(eEl && !eEl.value) eEl.value=td;
   }
@@ -1342,7 +1733,7 @@ function onEqCustomDate(){
 }
 
 function getEqDateRange(){
-  const td=todayStr();
+  const td=refYMD();
   if(eqPeriod==='MONTH'){
     return {start:td.slice(0,7)+'-01', end:td.slice(0,7)+'-31', label:'Saldo início do mês'};
   }
@@ -2050,19 +2441,17 @@ function updatePresetButtons(){
 
 window.setRepPreset=function(p){
   repPreset=p;
-  const now=new Date();
+  const baseYMD=refYMD(), [ry,rm,rd]=baseYMD.split('-').map(Number), now=new Date(ry,rm-1,rd);
   const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   if(p==='ALL'){
     syncRepDatesAll();
   }else if(p==='TODAY'){
-    const t=todayStr();
-    $('rep-start').value=t;$('rep-end').value=t;
+    $('rep-start').value=baseYMD;$('rep-end').value=baseYMD;
   }else if(p==='7D'){
     const s=new Date(now);s.setDate(s.getDate()-6);
-    $('rep-start').value=fmt(s);$('rep-end').value=todayStr();
+    $('rep-start').value=fmt(s);$('rep-end').value=baseYMD;
   }else if(p==='THIS_MONTH'){
-    const t=todayStr();
-    $('rep-start').value=t.slice(0,8)+'01';$('rep-end').value=t;
+    $('rep-start').value=baseYMD.slice(0,8)+'01';$('rep-end').value=baseYMD;
   }else if(p==='LAST_MONTH'){
     const firstLast=new Date(now.getFullYear(),now.getMonth()-1,1);
     const endLast=new Date(now.getFullYear(),now.getMonth(),0);
@@ -2247,7 +2636,7 @@ window.gerarPDFAnaliseIA=function(){
   doc.setTextColor(255,255,255);
   doc.setFont('helvetica','bold');
   doc.setFontSize(14);
-  doc.text('CHECKTRADER - AUDITORIA & INTELIGENCIA OPERACIONAL (IA)',margin,13);
+  doc.text(window.__BT?'CHECKTRADER BACKTEST - AUDITORIA & INTELIGENCIA OPERACIONAL (IA)':'CHECKTRADER - AUDITORIA & INTELIGENCIA OPERACIONAL (IA)',margin,13);
   doc.setFont('helvetica','normal');
   doc.setFontSize(9);
   doc.setTextColor(203,213,225);
@@ -2337,7 +2726,7 @@ window.gerarPDFAnaliseIA=function(){
   renderAnalyticsAutoTable('2. DESEMPENHO POR FAIXA HORARIA (INTERVALOS DE 30 MINUTOS)',buildGroupStats(trades, t=>getSlot30m(t.datetime), 'alpha'),'Faixa Horaria (30m)');
   renderAnalyticsAutoTable('3. DESEMPENHO POR DIA DA SEMANA',buildGroupStats(trades, t=>getWeekdayName(t.datetime), 'weekday'),'Dia da Semana');
   renderAnalyticsAutoTable('4. DESEMPENHO POR SETUP OPERACIONAL',buildGroupStats(trades, 'setup', 'count'),'Setup Operacional');
-  renderAnalyticsAutoTable('5. DESEMPENHO POR ESTADO EMOCIONAL',buildGroupStats(trades, 'emotion', 'count'),'Estado Emocional');
+  if(!window.__BT) renderAnalyticsAutoTable('5. DESEMPENHO POR ESTADO EMOCIONAL',buildGroupStats(trades, 'emotion', 'count'),'Estado Emocional');
   renderAnalyticsAutoTable('6. DESEMPENHO POR FAIXA DE QUALIDADE DE EXECUCAO (TQS)',buildGroupStats(trades, t=>{
     const q=t.tqs||0;
     if(q>=8) return '1. Alta Disciplina (TQS 8.0 a 10.0)';
@@ -2375,7 +2764,8 @@ window.gerarPDFAnaliseIA=function(){
   }
 
   y=window.v4PdfCtx?window.v4PdfCtx(doc,y,trades,margin,sectionTitle,colorNetCell):y;
-  renderAnalyticsAutoTable('7. MATRIZ MULTIDIMENSIONAL (FAIXA 30M x SETUP x EMOCAO)',buildGroupStats(trades, t=>`${getSlot30m(t.datetime)} | ${t.setup} | ${t.emotion}`, 'count'),'Combinacao (Horario 30m | Setup | Emocao)');
+  if(window.__BT) renderAnalyticsAutoTable('7. MATRIZ MULTIDIMENSIONAL (FAIXA 30M x SETUP)',buildGroupStats(trades, t=>`${getSlot30m(t.datetime)} | ${t.setup}`, 'count'),'Combinacao (Horario 30m | Setup)');
+  else renderAnalyticsAutoTable('7. MATRIZ MULTIDIMENSIONAL (FAIXA 30M x SETUP x EMOCAO)',buildGroupStats(trades, t=>`${getSlot30m(t.datetime)} | ${t.setup} | ${t.emotion}`, 'count'),'Combinacao (Horario 30m | Setup | Emocao)');
 
   y=sectionTitle(`8. HISTORICO INDIVIDUAL DAS OPERACOES NO PERIODO (${trades.length} TRADES)`,y);
   doc.autoTable({
@@ -2397,7 +2787,7 @@ window.gerarPDFAnaliseIA=function(){
       9:{cellWidth:19,halign:'right'},
       10:{cellWidth:20}
     },
-    head:[['#','Data / Hora','Faixa 30m','Sentido','Pontos','MEP','Setup','Emocional','TQS','Liquido','Notas / Licoes']],
+    head:[['#','Data / Hora','Faixa 30m','Sentido','Pontos','MEP','Setup',window.__BT?'Candle':'Emocional','TQS','Liquido','Notas / Licoes']],
     body:trades.map((t,idx)=>{
       const dp=String(t.datetime||'').slice(0,10);
       const tp=String(t.datetime||'').slice(11,16);
@@ -2412,7 +2802,7 @@ window.gerarPDFAnaliseIA=function(){
         pdfSafe(ptsTxt),
         pdfSafe(window.mepPdfCell?window.mepPdfCell(t):'-'),
         pdfSafe(t.setup),
-        pdfSafe(t.emotion),
+        pdfSafe(window.__BT?(t.candle||'—'):t.emotion),
         (t.tqs||0).toFixed(1),
         pdfMoney(t.net),
         pdfSafe(t.notes||'-')
@@ -2435,7 +2825,7 @@ window.gerarPDFAnaliseIA=function(){
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
   a.href=url;
-  a.download=`WIN_Analise_IA_${st}_a_${en}.pdf`;
+  a.download=(window.__BT?`WIN_Backtest_IA_${st}_a_${en}.pdf`:`WIN_Analise_IA_${st}_a_${en}.pdf`);
   a.click();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
   toast('📄 PDF para análise da IA gerado com sucesso!');
@@ -2443,7 +2833,7 @@ window.gerarPDFAnaliseIA=function(){
 
 /* Lógica de Backup */
 function exportarBackup() {
-  const data = localStorage.getItem(K) || '{}';
+  const data = JSON.stringify(S, null, 2);
   const blob = new Blob([data], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -2464,13 +2854,11 @@ function importarBackup(e) {
         throw new Error('Estrutura inválida');
       }
       parsed._updatedAt = Date.now();
-      localStorage.setItem(K, JSON.stringify(parsed));
-      try {
-        localStorage.setItem('winpro_v4_psi_bak', JSON.stringify(parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {}));
-      } catch (bkErr) {}
-      setPendingSync(true);
-      alert('✅ Backup importado com sucesso! A página será recarregada.');
-      location.reload();
+      CTAuth.saveLocal(K, parsed).then(function(){
+        setPendingSync(true);
+        alert('✅ Backup importado com sucesso! A página será recarregada.');
+        location.reload();
+      });
     } catch(err) {
       alert('❌ Arquivo inválido ou corrompido. Certifique-se de que é um arquivo .json gerado pelo sistema.');
     }
@@ -2479,9 +2867,9 @@ function importarBackup(e) {
 }
 
 /* --- INTEGRAÇÃO COM GOOGLE DRIVE (VIA APPS SCRIPT) + TELA DE ABERTURA EM 1º PLANO --- */
-const API_URL = "https://script.google.com/macros/s/AKfycbyHNm9lFWHgG-AWqln4mdSUrn7-RVJyPjs5aJdzWN_taTN9aS7MP6fxKXeErZAjqlaMiw/exec";
-const SYNC_PENDING_KEY = 'winpro_v3_sync_pending';
-const SYNC_LAST_OK_KEY = 'winpro_v3_sync_last_ok';
+const API_URL = window.CT_API_URL; /* definida no módulo de segurança */
+const SYNC_PENDING_KEY = 'winpro_v3_sync_pending' + (window.__BT ? '_bt' : '');
+const SYNC_LAST_OK_KEY = 'winpro_v3_sync_last_ok' + (window.__BT ? '_bt' : '');
 const SYNC_DEBOUNCE_MS = 700;
 const SYNC_TIMEOUT_MS = 15000;
 const SYNC_RETRY_DELAYS = [5000, 15000, 30000];
@@ -2600,7 +2988,7 @@ async function pushToCloud(opts) {
       ctrl = new AbortController();
       timeoutId = setTimeout(() => ctrl.abort(), SYNC_TIMEOUT_MS);
     }
-    const payload = JSON.stringify(S);
+    const payload = await CTAuth.pushBody(CT_DB, S);
     const res = await fetch(API_URL, {
       method: 'POST',
       body: payload,
@@ -2669,7 +3057,7 @@ async function pushToCloud(opts) {
   }
 }
 
-function applyCloudData(cloudData) {
+function applyCloudData(cloudData, skipSave) {
   S = Object.assign(JSON.parse(JSON.stringify(DEF)), cloudData);
   if (!Array.isArray(S.trades)) S.trades = [];
   if (!Array.isArray(S.cashflows)) S.cashflows = [];
@@ -2681,7 +3069,7 @@ function applyCloudData(cloudData) {
   if (!Array.isArray(S.cleanRule.emotions)) S.cleanRule.emotions = ['Focado / Disciplinado', 'Paciente'];
   if (typeof S.rCutoffDate !== 'string') S.rCutoffDate = '';
   if (!S.taxStatus) S.taxStatus = {};
-  originalSave();
+  if (!skipSave) originalSave();
   if ($('cost')) $('cost').value = S.cost;
   Object.entries({'r-cap':S.risk.cap,'r-loss':S.risk.loss,'r-gain':S.risk.gain,'r-mc':S.risk.mc,'r-mt':S.risk.mt,'r-stop':S.risk.refStop}).forEach(([k,v]) => {
     if ($(k)) $(k).value = v;
@@ -2707,6 +3095,9 @@ async function pullFromCloud() {
       timeoutId = setTimeout(() => ctrl.abort(), SYNC_TIMEOUT_MS);
     }
     const res = await fetch(API_URL, {
+      method: 'POST',
+      body: CTAuth.pullBody(CT_DB),
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       signal: ctrl ? ctrl.signal : undefined,
       cache: 'no-store'
     });
@@ -2714,7 +3105,7 @@ async function pullFromCloud() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
 
     const rawText = await res.text();
-    const cloudData = rawText ? JSON.parse(rawText) : {};
+    const cloudData = await CTAuth.decodePull(rawText, CT_DB);
     if (cloudData && (cloudData.status === 'error' || cloudData.error)) {
       throw new Error(cloudData.message || cloudData.error || 'Erro no servidor');
     }
@@ -2779,7 +3170,7 @@ window.addEventListener('beforeunload', e => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && (syncTimer || (hasPendingSync() && !syncInFlight)) && typeof navigator.sendBeacon === 'function') {
+  if (false && document.visibilityState === 'hidden' && (syncTimer || (hasPendingSync() && !syncInFlight)) && typeof navigator.sendBeacon === 'function') {
     try {
       const payload = JSON.stringify(S);
       if (payload.length < 60000) {
@@ -2885,7 +3276,13 @@ async function carregarDaNuvem() {
   syncRepDatesAll();
   fillSetups();render();prev();prevCash();tab('dash');
   
-  carregarDaNuvem();
+  CTAuth.ready.then(async function(){
+    try {
+      const loc = await CTAuth.loadLocal(K, 'winpro_v4_psi_bak' + (window.__BT ? '_bt' : ''));
+      if (loc && typeof loc === 'object') applyCloudData(loc, true);
+    } catch (e) {}
+    carregarDaNuvem();
+  });
 })();
 </script>
 
@@ -3241,7 +3638,7 @@ function renderRepX(){annotate();const trs=getFilteredRepTrades();
 function v4PdfCtx(doc,y,trades,margin,sectionTitle,colorNet){annotate();const ps=x=>pdfSafe(String(x).replace('≥','>='));
  y=sectionTitle('6.2 ANALISES AVANCADAS POR CONTEXTO (resultado apos custos, antes do IRRF; n<30 = indicio)',y);
  const base={margin:{left:margin,right:margin},theme:'striped',styles:{font:'helvetica',fontSize:8,cellPadding:2,textColor:[15,23,42]},headStyles:{fillColor:[17,24,39],textColor:[255,255,255],fontStyle:'bold'}};
- ['candle','tqs','sentido','nth','apos','erro'].forEach(d=>{const g=gBy(trades,DV[d]);
+ (window.__BT?['candle','tqs','sentido','nth','apos']:['candle','tqs','sentido','nth','apos','erro']).forEach(d=>{const g=gBy(trades,DV[d]);
   doc.autoTable(Object.assign({},base,{startY:y,head:[[ps(DL[d]),'Trades','Win Rate','Expectancia','Resultado','Amostra']],
    body:srt(g).map(k=>{const s=perf(g[k]);return[ps(k),String(s.n),s.wr.toFixed(1)+'%',pdfMoney(s.exp),pdfMoney(s.tot),s.n<30?'pequena (n<30)':'ok']}),didParseCell:dd=>colorNet(dd,4)}));y=doc.lastAutoTable.finalY+5});
  const gs=gBy(trades,DV.setup),cc=srt(gBy(trades,DV.candle));
@@ -3327,7 +3724,7 @@ const _rn=render;render=function(){ensure();recalc();_rn();renderPerf()};
 const _rr=renderRep;renderRep=function(){_rr();renderRepX()};
 const _st=saveTrade;saveTrade=function(e){const n0=S.trades.length,cd=$('candle').value,sp=num('sp'),tp=num('tp'),errs=ERRS.filter((_,i)=>$('e'+i).checked);_st(e);
  if(S.trades.length>n0){const t=S.trades.reduce((a,b)=>b.id>a.id?b:a),risk=sp>0?sp*t.contracts*0.2:0;Object.assign(t,{candle:cd,stopPts:sp||null,tgtPts:tp||null,risk,rMult:risk>0?+(t.baseLiquida/risk).toFixed(2):null,errs});save();render();ERRS.forEach((_,i)=>$('e'+i).checked=false);$('sp').value='';$('tp').value='';$('candle').value=''}};
-TABS.splice(TABS.length-1,0,['psi','Rotina & Psicologia']);
+if(window.__BT){for(let i=TABS.length-1;i>=0;i--)if(TABS[i][0]==='cash')TABS.splice(i,1)}else TABS.splice(TABS.length-1,0,['psi','Rotina & Psicologia']);
 $('nav').innerHTML=TABS.map(([k,l])=>`<button type="button" data-t="${k}" onclick="tab('${k}')">${l}</button>`).join('');
 const _tb=tab;tab=function(k){_tb(k);if(k==='psi'){$('page-title').textContent='Rotina & Psicologia';if(typeof setPsiHistPeriod==='function')setPsiHistPeriod('MONTH',true);renderPsi()}};
 /* ---------- Lembrete em destaque: pré-sessão (08:30-09:30) e pós-sessão (10:30-11:00), seg-sex ---------- */
@@ -3353,7 +3750,7 @@ function psiCheck(){
  const td=todayStr(),ss=S.sessions[td]||{};let k=null;
  const semTrade=!S.trades.some(t=>t.datetime.slice(0,10)===td);if(m>=WIN_PRE[0]&&m<=WIN_PRE[1]&&semTrade&&!ss.pre)k='pre';else if(m>=WIN_POS[0]&&m<=WIN_POS[1]&&!ss.post)k='post';
  if(!k||shownPop[k+td])return;shownPop[k+td]=1;psiPop(k,td)}
-setInterval(psiCheck,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)psiCheck()});
+if(!window.__BT){setInterval(psiCheck,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)psiCheck()})}
 /* ---------- Editar trade (histórico) ---------- */
 function editTrade(id){const t=S.trades.find(x=>x.id===id);if(!t||$('edt-pop'))return;
  const el=document.createElement('div');el.id='edt-pop';el.style.cssText='position:fixed;inset:0;z-index:9000;display:grid;place-items:start center;padding:20px;overflow:auto;background:rgba(3,6,12,.6);backdrop-filter:blur(3px)';
@@ -3442,9 +3839,9 @@ function normOk(v){
  return String(v||'').trim();
 }
 
-const PSI_BK='winpro_v4_psi_bak';
+const PSI_BK='winpro_v4_psi_bak'+(window.__BT?'_bt':'');
 let memSessions={};
-try{memSessions=JSON.parse(localStorage.getItem(PSI_BK)||'{}')||{}}catch(e){}
+/* sessões permanecem criptografadas dentro de K */
 
 function syncAndNormalizeState(){
  if(typeof S==='undefined'||!S)return;
@@ -3466,7 +3863,7 @@ function syncAndNormalizeState(){
  });
  S.sessions=cleanSess;
  memSessions=JSON.parse(JSON.stringify(cleanSess));
- try{localStorage.setItem(PSI_BK,JSON.stringify(memSessions))}catch(e){}
+ /* sessões salvas criptografadas via save() */
 
  /* Padroniza datas dos trades e movimentações */
  if(Array.isArray(S.trades)){
@@ -3575,7 +3972,7 @@ window.savePsi=function(k){const x=_sp.apply(this,arguments);try{syncAndNormaliz
 window.deleteSessions=function(keys){
  syncAndNormalizeState();
  (keys||[]).forEach(k=>{const nk=normYMD(k);[nk,k].forEach(x=>{if(S.sessions)delete S.sessions[x];delete memSessions[x]})});
- try{localStorage.setItem(PSI_BK,JSON.stringify(memSessions))}catch(e){}
+ /* sessões salvas criptografadas via save() */
  save();renderStreak();
 };
 window.__winStreak={calc:calcStreak,fmt:fmt,dias:dias,normYMD:normYMD,LEVELS:LEVELS,levelOf:levelOf};
@@ -3717,6 +4114,7 @@ renderStreak();
 <script>
 (function(){
 const LK='winpro_lock_v1',LAST='winpro_stop_phrase_last';
+if(window.__BT)return;
 const PH1='Eu reconheço que estou quebrando o meu gerenciamento de risco e operando por impulso.';
 const PH2='Eu estou bem e eu vou seguir o meu operacional tranquilo e calmo. Ficar desesperado não é a solução.';
 const PHRASES=["Aceitar o stop de hoje é a única atitude que garante que sua conta estará viva amanhã.", "O mercado é soberano e não te deve nada. Clicar agora não é operar, é vingança.", "Você levou semanas para construir seu capital. Não destrua seu progresso em 10 minutos de raiva.", "O loss controlado faz parte do custo do negócio; insistir além do limite é incompetência deliberada.", "Todo trader profissional toma stop. A diferença é que o profissional aceita e desliga a tela.", "A dor de fechar a plataforma no stop passa em meia hora. A dor de zerar a conta dura meses.", "Se você não aceitar uma perda pequena hoje, o mercado vai te arrancar uma grande à força.", "Apertar boleta na corretora é fácil. Difícil e maduro é ter a coragem de parar.", "Amanhã o gráfico de mini-índice estará exatamente no mesmo lugar, com novas oportunidades. Sua conta também estará?", "Ganhar dinheiro sem disciplina é sorte passageira; perder dentro do limite planejado é consistência.", "O melhor trade que você pode fazer agora é não clicar em mais nada.", "A raiva cega a leitura técnica. Qualquer ordem aberta agora será 100% emocional.", "Respeitar o stop diário é a sua verdadeira meta diária. O financeiro é apenas consequência.", "Feche a corretora agora. Não dê ao mercado o prazer de tomar o que você planejou proteger.", "Seu plano foi desenhado a frio; não o destrua tomando decisões com a cabeça quente.", "Trader consistente não é quem acerta sempre, é quem sabe perder pouco quando o dia não encaixa.", "Você já conhece o final do filme de quem tenta 'recuperar' no mesmo dia: saldo zerado e frustração.", "O trade de recuperação quase nunca recupera; ele apenas aprofunda o buraco.", "Parar no stop é honrar o seu gerenciamento e o dinheiro que você suou para colocar na conta.", "Proteja sua margem para amanhã. Não transforme um dia ruim em um mês de prejuízo.", "Desconecte a boleta. O pregão de hoje acabou para você. Vá viver sua vida fora da tela.", "Um stop respeitado vale mais do que um gain fora do plano operacional.", "A corretora quer seu giro de ordens; sua família e seu futuro querem sua consistência.", "O mercado não tem sentimentos por você. Não tente enfrentá-lo com orgulho.", "Reconhecer o dia ruim e sair de cena é o ato mais lucrativo que você pode exercer hoje.", "Se o setup não encaixou hoje, forçar operações é puro vício em adrenalina.", "Levante-se da cadeira. A sensação de disciplina cumprida vai superar o incômodo do loss.", "Nenhuma recuperação rápida vale o risco de colocar seu psicológico em colapso.", "Você estabeleceu as regras a frio justamente para momentos como este. Obedeça a si mesmo.", "O pregão encerrou. Desligue o Profit, afaste-se do teclado e preserve seu futuro no mercado."];
@@ -6743,8 +7141,12 @@ body.booting #lg-more-sheet{
     }
   };
 
-  const MOBILE_PRIMARY = ['dash', 'trade', 'psi', 'rep'];
-  const MOBILE_SECONDARY = ['hist', 'cash', 'risk', 'setups'];
+  const MOBILE_PRIMARY = window.__BT ? ['dash', 'trade', 'hist', 'rep'] : ['dash', 'trade', 'psi', 'rep'];
+  const MOBILE_SECONDARY = window.__BT ? ['risk', 'setups'] : ['hist', 'cash', 'risk', 'setups'];
+  if (window.__BT) {
+    TAB_META.risk.label = 'Capital & regras'; TAB_META.risk.short = 'Capital'; TAB_META.risk.desc = 'Capital · limites · backup';
+    Object.keys(TAB_META).forEach(function(k){ if (TAB_META[k].eyebrow) TAB_META[k].eyebrow = 'Backtest · ' + TAB_META[k].eyebrow; });
+  }
   const MORE_SVG = '<rect x="4" y="4" width="6" height="6" rx="1.6"/><rect x="14" y="4" width="6" height="6" rx="1.6"/><rect x="4" y="14" width="6" height="6" rx="1.6"/><rect x="14" y="14" width="6" height="6" rx="1.6"/>';
 
   function createTabMedia(key, extraClass){
@@ -6879,6 +7281,13 @@ body.booting #lg-more-sheet{
     sheetGrid.appendChild(btn);
   });
 
+  if (!window.__BT) {
+    const btItem = document.createElement('button');
+    btItem.type = 'button'; btItem.className = 'lg-sheet-item'; btItem.setAttribute('data-lg-bt', '1');
+    btItem.innerHTML = '<span class="lg-tab-media is-fallback" aria-hidden="true"><svg class="lg-tab-svg" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.2L5.2 18a2 2 0 0 0 1.8 3h10a2 2 0 0 0 1.8-3L14 9.2V3"/><path d="M7.5 15h9"/></svg></span><span class="lg-sheet-meta"><strong>Backtest</strong><small>Ambiente separado</small></span>';
+    btItem.addEventListener('click', () => { setMoreOpen(false); if (window.CTBacktest) window.CTBacktest.open(); });
+    sheetGrid.appendChild(btItem);
+  }
   const bnav = document.createElement('nav');
   bnav.id = 'lg-bottom-nav';
   bnav.setAttribute('aria-label', 'Navegação principal');
@@ -8024,6 +8433,7 @@ function isCleanTrade(t){
   if(ct>maxAllowed)return false;
   const minTqs=cr.minTqs!=null?+cr.minTqs:8;
   if((+t.tqs||0)<minTqs)return false;
+  if(window.__BT)return true;
   const allowedEmos=Array.isArray(cr.emotions)?cr.emotions:['Focado / Disciplinado','Paciente'];
   const emo=String(t.emotion||'').trim();
   const emoOk=allowedEmos.some(ae=>emo===ae||(ae.startsWith('Focado')&&emo.toLowerCase().startsWith('focado'))||(ae==='Paciente'&&emo.toLowerCase().startsWith('paciente')));
@@ -8034,6 +8444,7 @@ function isCleanTrade(t){
 function cleanRuleSummaryText(){
   const cr=(S&&S.cleanRule)||DEF.cleanRule;
   const ctTxt=cr.ctMode==='RISK_MAX'?`≤ ${+(S.risk&&S.risk.mc)||1} ctr (limite regras)`:cr.ctMode==='CUSTOM'?`≤ ${+cr.maxCt||1} ctr`:'1 contrato (1x)';
+  if(window.__BT)return `${ctTxt} · TQS ≥ ${cr.minTqs!=null?cr.minTqs:8}`;
   const emos=(cr.emotions||[]).map(e=>e.split(' ')[0]).join('/');
   return `${ctTxt} · ${emos||'Focado/Paciente'} · TQS ≥ ${cr.minTqs!=null?cr.minTqs:8}${cr.noErrs?' · s/ erros':''}`;
 }
@@ -8422,7 +8833,7 @@ function bindRWeekHover(svgId,tipKey,getGeo){
 
 /* ================= 1) VISÃO ENXUTA NO DASHBOARD (#dash-r-box) ================= */
 function getDashRDateRange(){
-  const td=typeof todayStr==='function'?todayStr():new Date().toISOString().slice(0,10);
+  const td=typeof refYMD==='function'?refYMD():(typeof todayStr==='function'?todayStr():new Date().toISOString().slice(0,10));
   if(dashRPeriod==='WEEK'){
     const wk=getWeekBounds(td);
     const [y,m,d]=wk.mon.split('-').map(Number);
@@ -8612,7 +9023,7 @@ function renderRepR(){
   const tradeRowsHTML=filtered.slice().reverse().map((x,idx)=>{
     const numOrd=filtered.length-idx;
     return`<tr>
-      <td><b>#${numOrd} · ${esc(fmtDT(x.dt))}</b><div class="m" style="font-size:11px">${esc(x.setup)} · ${esc(x.emotion)}</div></td>
+      <td><b>#${numOrd} · ${esc(fmtDT(x.dt))}</b><div class="m" style="font-size:11px">${esc(x.setup)}${window.__BT?'':' · '+esc(x.emotion)}</div></td>
       <td class="mono" data-l="Sentido / Mão">${esc(x.direction)} ${x.contracts}x</td>
       <td class="mono" data-l="Risco 1R">${x.riskPts} pts${x.usedRealStop?'':' (padrão)'}</td>
       <td class="mono ${cls(x.ptsSigned)}" data-l="Pontos">${fmtPtsSigned(x.ptsSigned)}</td>
@@ -8625,7 +9036,7 @@ function renderRepR(){
   /* 5 Análises avançadas por dimensão em R */
   const ADV_DIMS=[
     ['R por setup',x=>x.setup],
-    ['R por estado emocional',x=>x.emotion],
+    ...(window.__BT?[]:[['R por estado emocional',x=>x.emotion]]),
     ['R por faixa de TQS',x=>x.tqsBand],
     ['R por faixa de 30 min',x=>x.slot],
     ['R por mecanismo de entrada',x=>x.candleLbl]
@@ -8705,7 +9116,7 @@ function renderRepR(){
       </div>
       <div class="r-flt-grid">
         <label>Setup<select id="rf-setup" onchange="onRFilterChange('setup',this.value)"><option value="">Todos os setups</option>${setups.map(s=>`<option value="${esc(s)}" ${rFilters.setup===s?'selected':''}>${esc(s)}</option>`).join('')}</select></label>
-        <label>Estado emocional<select id="rf-emo" onchange="onRFilterChange('emo',this.value)"><option value="">Todos os estados</option>${emos.map(e=>`<option value="${esc(e)}" ${rFilters.emo===e?'selected':''}>${esc(e)}</option>`).join('')}</select></label>
+        ${window.__BT?'':`<label>Estado emocional<select id="rf-emo" onchange="onRFilterChange('emo',this.value)"><option value="">Todos os estados</option>${emos.map(e=>`<option value="${esc(e)}" ${rFilters.emo===e?'selected':''}>${esc(e)}</option>`).join('')}</select></label>`}
         <label>Faixa de TQS<select id="rf-tqs" onchange="onRFilterChange('tqs',this.value)"><option value="">Todas as faixas</option><option value="TQS ≥ 8" ${rFilters.tqs==='TQS ≥ 8'?'selected':''}>TQS ≥ 8 (Alta)</option><option value="TQS 6 a 7,9" ${rFilters.tqs==='TQS 6 a 7,9'?'selected':''}>TQS 6 a 7,9 (Média)</option><option value="TQS < 6" ${rFilters.tqs==='TQS < 6'?'selected':''}>TQS &lt; 6 (Baixa)</option></select></label>
         <label>Horário (30 min)<select id="rf-slot" onchange="onRFilterChange('slot',this.value)"><option value="">Todos os horários</option>${slots.map(sl=>`<option value="${esc(sl)}" ${rFilters.slot===sl?'selected':''}>${esc(sl)}</option>`).join('')}</select></label>
         <label>Sentido<select id="rf-dir" onchange="onRFilterChange('dir',this.value)"><option value="">Compra e Venda</option><option value="COMPRA" ${rFilters.dir==='COMPRA'?'selected':''}>Só Compra</option><option value="VENDA" ${rFilters.dir==='VENDA'?'selected':''}>Só Venda</option></select></label>
@@ -8819,7 +9230,7 @@ window.setRMode=function(m){
 };
 window.setDashRPeriod=function(p){
   dashRPeriod=p||'ALL';
-  const td=typeof todayStr==='function'?todayStr():new Date().toISOString().slice(0,10);
+  const td=typeof refYMD==='function'?refYMD():(typeof todayStr==='function'?todayStr():new Date().toISOString().slice(0,10));
   if(dashRPeriod==='CUSTOM'){
     if(!dashRStart)dashRStart=td.slice(0,8)+'01';
     if(!dashREnd)dashREnd=td;
@@ -9095,6 +9506,318 @@ try{renderDashR();if($('t-rep')&&!$('t-rep').hidden)renderRepR();}catch(e){}
   }
 })();
 </script>
+<!-- ============ CheckTrader · Aba Backtest (lançador + modo Backtest) e utilitários de sessão ============ -->
+<style id="ct-extras-style">
+/* ---- lançador do Backtest no app principal ---- */
+.bt-launch{position:relative;z-index:1;display:flex;align-items:center;gap:11px;width:100%;padding:9px 11px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--am) 45%,var(--b2));background:color-mix(in srgb,var(--am-bg) 55%,transparent);color:var(--t);font:600 13.5px var(--font);cursor:pointer;text-align:left;transition:background .18s,border-color .18s,transform .18s}
+.bt-launch:hover,.bt-launch:focus-visible{background:var(--am-bg);border-color:var(--am);outline:none}
+.bt-launch:active{transform:scale(.985)}
+.bt-launch .bt-ic{width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--am) 18%,var(--c2));border:1px solid color-mix(in srgb,var(--am) 40%,transparent);display:grid;place-items:center;flex:none}
+.bt-launch svg{width:18px;height:18px;stroke:var(--am);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bt-launch .bt-tx{min-width:0;line-height:1.25}
+.bt-launch small{display:block;font-weight:500;font-size:11px;color:var(--m)}
+@media(min-width:961px){
+  body.side-collapsed .bt-launch{justify-content:center;padding:8px 0}
+  body.side-collapsed .bt-launch .bt-tx{position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%) translateX(-6px);padding:7px 12px;border-radius:11px;background:var(--c);border:1px solid var(--b2);box-shadow:var(--shadow);color:var(--t);font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;z-index:95;white-space:nowrap;transition:opacity .16s,transform .16s}
+  body.side-collapsed .bt-launch .bt-tx small{display:none}
+  body.side-collapsed .bt-launch:hover .bt-tx,body.side-collapsed .bt-launch:focus-visible .bt-tx{opacity:1;transform:translateY(-50%) translateX(0)}
+}
+#bt-overlay{position:fixed;inset:0;z-index:8500;background:var(--bg);display:none}
+#bt-overlay.on{display:block}
+#bt-overlay iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+html.bt-open body{overflow:hidden}
+
+/* ---- Modo Backtest (dentro do iframe) ---- */
+html:not(.bt-mode) .bt-only{display:none!important}
+html.bt-mode #streak-card,html.bt-mode #banner,html.bt-mode .bt-hide,html.bt-mode #wpx-post-nudge,html.bt-mode #psi-pop,html.bt-mode #fx-card,html.bt-mode #lock-btn,html.bt-mode #bt-launch{display:none!important}
+html.bt-mode:not(#_){--a:#f59e0b;--a-bg:rgba(245,158,11,.14);--pri:#d97706;--pri-h:#b45309;--on-pri:#fff}
+html.bt-mode[data-theme="light"]:not(#_){--a:#b45309;--a-bg:rgba(180,83,9,.10);--pri:#b45309;--pri-h:#92400e}
+@media(prefers-color-scheme:light){html.bt-mode:not([data-theme="dark"]):not(#_){--a:#b45309;--a-bg:rgba(180,83,9,.10);--pri:#b45309;--pri-h:#92400e}}
+.bt-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--am-bg);color:var(--am);border:1px solid color-mix(in srgb,var(--am) 40%,transparent);font:700 11.5px var(--font);letter-spacing:.07em;white-space:nowrap}
+.topbar .top-left{min-width:0;flex:1 1 auto}
+.topbar .lg-head-title-wrap,.topbar .lg-head-title-wrap>div:last-child{min-width:0}
+.topbar .eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .top-actions{flex:0 0 auto}
+@media(max-width:1260px){.bt-pill{display:none}#theme-btn .lbl,#lock-btn .lbl{display:none}}
+.bt-side-note{display:flex;flex-direction:column;gap:8px}
+.bt-side-note button{min-height:38px;border-radius:10px;border:1px solid var(--b2);background:var(--c);color:var(--t);font:600 12.5px var(--font);cursor:pointer}
+.bt-side-note button:hover{border-color:var(--am);background:var(--am-bg)}
+html.bt-mode #t-hist table th:nth-child(6),html.bt-mode #hb td:nth-child(6){display:none}
+@media(max-width:640px){html.bt-mode #t-hist #hb tr{grid-template-areas:"dt dt net" "dir ctr pts" "set cost tqs" "del del del"}}
+html.bt-mode #tax>.k:nth-child(5),html.bt-mode #tax>.k:nth-child(6){display:none}
+.bt-dt-bar{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.bt-dt-bar button{min-height:28px;padding:3px 9px;font-size:11.5px;font-family:var(--mono);border-radius:7px;background:var(--c2);border:1px solid var(--b2);color:var(--m)}
+.bt-dt-bar button:hover{color:var(--t);border-color:var(--am);background:var(--am-bg)}
+.bt-fast-bar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 14px;border-radius:12px;background:var(--am-bg);border:1px solid color-mix(in srgb,var(--am) 38%,var(--b));font-size:12.5px;color:var(--t)}
+.bt-fast-bar b{color:var(--am)}
+@media(max-width:560px){.bt-pill{display:none}}
+</style>
+
+<script id="ct-extras">
+(function(){
+'use strict';
+var BT=!!window.__BT;
+var $x=function(id){return document.getElementById(id)};
+
+/* Envia pendências criptografadas ao ficar em segundo plano. */
+document.addEventListener('visibilitychange',function(){
+  try{
+    if(document.visibilityState==='hidden'&&typeof hasPendingSync==='function'&&(syncTimer||(hasPendingSync()&&!syncInFlight))&&window.CTAuth&&CTAuth.session)pushToCloud();
+  }catch(e){}
+});
+
+/* ===================== APP PRINCIPAL: Bloquear + aba lançadora do Backtest ===================== */
+if(!BT){
+  var theme=$x('theme-btn');
+  if(theme){
+    var lb=document.createElement('button');
+    lb.type='button';lb.className='icon-btn';lb.id='lock-btn';
+    lb.setAttribute('aria-label','Bloquear o CheckTrader');lb.title='Bloquear (pede a senha mestra de novo)';
+    lb.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="lbl">Bloquear</span>';
+    lb.addEventListener('click',function(){CTAuth.lock()});
+    theme.parentNode.insertBefore(lb,theme);
+  }
+
+  var nav=$x('nav');
+  if(nav){
+    var l=document.createElement('button');
+    l.type='button';l.className='bt-launch';l.id='bt-launch';
+    l.setAttribute('aria-label','Abrir aba Backtest');
+    l.innerHTML='<span class="bt-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.2L5.2 18a2 2 0 0 0 1.8 3h10a2 2 0 0 0 1.8-3L14 9.2V3"/><path d="M7.5 15h9"/></svg></span><span class="bt-tx">Backtest<small>Ambiente separado</small></span>';
+    l.addEventListener('click',function(){
+      document.body.classList.remove('menu-open');
+      window.CTBacktest.open();
+    });
+    nav.insertAdjacentElement('afterend',l);
+  }
+
+  var ov=document.createElement('div');
+  ov.id='bt-overlay';ov.setAttribute('role','region');ov.setAttribute('aria-label','CheckTrader Backtest');
+  document.body.appendChild(ov);
+  var appEl=document.querySelector('.app');
+  window.CTBacktest={
+    open:function(){
+      ov.classList.add('on');document.documentElement.classList.add('bt-open');
+      if(appEl)appEl.inert=true;
+      if(!ov.firstChild){
+        var f=document.createElement('iframe');
+        f.title='CheckTrader Backtest';f.setAttribute('referrerpolicy','no-referrer');
+        var u=new URL(location.href);u.search='?bt=1';u.hash='';
+        f.src=u.toString();
+        ov.appendChild(f);
+      }else{
+        try{ov.firstChild.contentWindow.dispatchEvent(new Event('resize'));ov.firstChild.contentWindow.focus()}catch(e){}
+      }
+    },
+    close:function(){
+      ov.classList.remove('on');document.documentElement.classList.remove('bt-open');
+      if(appEl)appEl.inert=false;
+      try{window.dispatchEvent(new Event('resize'))}catch(e){}
+    }
+  };
+}
+
+/* ===================== MODO BACKTEST ===================== */
+if(BT){
+  document.title='CheckTrader · Backtest';
+
+  /* identidade visual e navegação */
+  var brandTxt=document.querySelector('.side .brand span');if(brandTxt)brandTxt.textContent='Backtest · Mini Índice';
+  document.querySelectorAll('.sp-brand span').forEach(function(s){s.textContent='Backtest · Day Trade B3'});
+  var live=document.querySelector('.sp-live');if(live)live.lastChild.textContent='BACKTEST';
+  var foot=document.querySelector('.side-foot');
+  if(foot){
+    foot.classList.add('bt-side-note');
+    foot.innerHTML='<div><b>Ambiente de Backtest</b><p>100% isolado dos seus trades reais (banco próprio criptografado no Drive).</p></div><button type="button" id="bt-back-side">← Voltar ao CheckTrader</button>';
+    $x('bt-back-side').addEventListener('click',function(){try{parent.CTBacktest.close()}catch(e){}});
+  }
+  var act=document.querySelector('.top-actions');
+  if(act){
+    act.insertAdjacentHTML('afterbegin','<span class="bt-pill" title="Os dados deste ambiente não afetam o CheckTrader real">BACKTEST</span><button type="button" class="icon-btn" id="bt-back" aria-label="Voltar ao CheckTrader" title="Voltar ao CheckTrader real"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="lbl">CheckTrader</span></button>');
+    $x('bt-back').addEventListener('click',function(){try{parent.CTBacktest.close()}catch(e){}});
+  }
+
+  /* oculta elementos emocionais/psicológicos e controles de saques */
+  function hideEl(el){if(el)el.classList.add('bt-hide')}
+  hideEl($x('emo')&&$x('emo').closest('label'));
+  if($x('q3')){$x('q3').checked=true;hideEl($x('q3').closest('label'))}   /* mantém denominador ÷9 do TQS comparável ao real */
+  hideEl($x('e0')&&$x('e0').closest('.full'));                             /* erros de execução */
+  hideEl($x('lb')&&$x('lb').closest('.g'));                                /* barras de stop/meta de "hoje" */
+  hideEl($x('re')&&$x('re').closest('.card'));                             /* tabela por estado emocional */
+  hideEl($x('cl-emo-chips')&&$x('cl-emo-chips').parentElement);            /* estados emocionais no trade limpo */
+  hideEl($x('cl-noerr')&&$x('cl-noerr').closest('label'));
+  hideEl($x('eq-m-cap')&&$x('eq-m-cap').parentElement);                    /* toggle patrimônio x operacional */
+  if($x('eq-legend'))Array.prototype.slice.call($x('eq-legend').children).forEach(function(ch){if(ch.id!=='eq-period-summary')hideEl(ch)});
+  if($x('eq-sub'))$x('eq-sub').textContent='Evolução do capital simulado ao longo do backtest (após custos e IRRF)';
+  var ctxSub=$x('setup')&&$x('setup').closest('fieldset')&&$x('setup').closest('fieldset').querySelector('.fs-h p.m');
+  if(ctxSub)ctxSub.textContent='Setup, mecanismo de entrada e custos.';
+  if(typeof prev==='function')prev();
+
+  /* barra de avanço rápido de data/hora + aviso de Entrada Rápida em Novo Trade */
+  var dtEl=$x('dt'),dtTouched=false;
+  if(dtEl){
+    ['input','change'].forEach(function(ev){dtEl.addEventListener(ev,function(){dtTouched=true})});
+    var dtLbl=dtEl.closest('label');
+    if(dtLbl){
+      var bar=document.createElement('div');
+      bar.className='bt-dt-bar';
+      bar.innerHTML='<button type="button" data-add="5">+5m</button><button type="button" data-add="15">+15m</button><button type="button" data-add="30">+30m</button><button type="button" data-add="60">+1h</button><button type="button" data-nextday="1" title="Próximo dia útil às 09:00">Próx. dia 09:00</button>';
+      bar.addEventListener('click',function(e){
+        var b=e.target.closest('button');if(!b)return;
+        dtTouched=true;
+        var base=dtEl.value?new Date(dtEl.value):new Date();
+        if(isNaN(base.getTime()))base=new Date();
+        if(b.dataset.nextday){
+          base.setDate(base.getDate()+1);
+          while(base.getDay()===0||base.getDay()===6)base.setDate(base.getDate()+1);
+          base.setHours(9,0,0,0);
+        }else{
+          base.setMinutes(base.getMinutes()+Number(b.dataset.add||0));
+        }
+        var p2=function(n){return String(n).padStart(2,'0')};
+        dtEl.value=base.getFullYear()+'-'+p2(base.getMonth()+1)+'-'+p2(base.getDate())+'T'+p2(base.getHours())+':'+p2(base.getMinutes());
+        dtEl.dispatchEvent(new Event('input',{bubbles:true}));
+      });
+      dtLbl.appendChild(bar);
+    }
+    var tf=$x('tf');
+    if(tf){
+      var fb=document.createElement('div');
+      fb.className='bt-fast-bar';
+      fb.innerHTML='<span><b>⚡ Entrada rápida ativa:</b> ao salvar, você continua nesta tela com data/hora, setup, sentido, contratos, stop/alvo e TQS mantidos — basta preencher os pontos do próximo trade.</span>';
+      tf.insertAdjacentElement('afterbegin',fb);
+    }
+  }
+
+  /* modal Editar Trade sem campos emocionais / erros */
+  if(typeof window.editTrade==='function'){
+    var _origEdit=window.editTrade;
+    window.editTrade=function(id){
+      _origEdit.apply(this,arguments);
+      hideEl($x('ed-emo')&&$x('ed-emo').closest('label'));
+      if($x('ed-q1')){$x('ed-q1').checked=true;hideEl($x('ed-q1').closest('label'))}
+      var ee=$x('ed-e0')&&$x('ed-e0').closest('.chips');
+      if(ee&&ee.parentElement)hideEl(ee.parentElement);
+    };
+  }
+
+  /* limpa opções psicológicas dos cruzamentos de Relatórios */
+  var _rr=window.renderRep;
+  if(typeof _rr==='function'){
+    window.renderRep=function(){
+      var r=_rr.apply(this,arguments);
+      try{
+        ['xa','xb'].forEach(function(id){var s=$x(id);if(s)Array.prototype.slice.call(s.options).forEach(function(o){if(o.value==='emo'||o.value==='erro')o.remove()})});
+        document.querySelectorAll('#xfix .xfix-blk').forEach(function(b){var h=b.querySelector('h3');if(h&&/com\/sem erro/i.test(h.textContent))b.remove()});
+      }catch(e){}
+      return r;
+    };
+  }
+
+  function syncDt(){
+    if(dtTouched||!dtEl)return;
+    var last=S.trades.length?S.trades[S.trades.length-1].datetime:null;
+    dtEl.value=last?String(last).slice(0,16):nowLocalISO();
+  }
+
+  /* resumo do período do backtest + adaptação dos 8 KPIs do Dashboard */
+  var sum=document.createElement('div');sum.className='g g4';sum.id='bt-summary';
+  $x('t-dash').insertAdjacentElement('afterbegin',sum);
+  function setKpiCard(el,lbl,val,sub,valCls){
+    if(!el)return;
+    var sp=el.querySelectorAll('span.m'),b=el.querySelector('b');
+    if(sp[0])sp[0].textContent=lbl;
+    if(b){b.textContent=val;b.className=valCls||''}
+    if(sp[1])sp[1].textContent=sub;
+  }
+  function updateSummary(){
+    var tr=S.trades,days={},totPts=0;
+    tr.forEach(function(t){
+      days[String(t.datetime).slice(0,10)]=1;
+      var sg=t.result==='LOSS'?-1:t.result==='GAIN'?1:((+t.gross||0)<0?-1:(+t.gross||0)>0?1:0);
+      totPts+=sg*Math.abs(+t.points||0);
+    });
+    var nd=Object.keys(days).length,first=tr.length?String(tr[0].datetime).slice(0,10):'',last=tr.length?String(tr[tr.length-1].datetime).slice(0,10):'';
+    var sm=getSummary(),cap=S.risk.cap,pct=cap?(sm.capitalAtual-cap)/cap*100:0;
+    var mat=tr.length>=200?'Amostra sólida (≥200)':tr.length>=100?'Boa validação (≥100)':tr.length>=30?'Tendência inicial (≥30)':'Em construção (meta: 30 / 100 / 200+)';
+    var ptsStr=(totPts>=0?'+':'−')+Math.abs(Math.round(totPts*10)/10).toLocaleString('pt-BR')+' pts';
+    var avgPts=tr.length?(totPts/tr.length):0;
+    var avgPtsStr=(avgPts>=0?'+':'−')+Math.abs(Math.round(avgPts*10)/10).toLocaleString('pt-BR')+' pts/trade';
+    var k=function(a,b,c,cl){return '<div class="card k"><span class="m">'+a+'</span><b class="'+(cl||'')+'">'+b+'</b><span class="m">'+c+'</span></div>'};
+    sum.innerHTML=
+      k('Período do backtest',tr.length?fmtDateBR(first)+' → '+fmtDateBR(last):'—',nd+' dia(s) operado(s) · '+(nd?(tr.length/nd).toFixed(1)+' trades/dia':'sem operações'))+
+      k('Amostra estatística',tr.length+' trade'+(tr.length===1?'':'s'),mat,tr.length>=100?'w':tr.length>=30?'a':'')+
+      k('Saldo em pontos',ptsStr,tr.length?'Média: '+avgPtsStr:'1 ponto = R$ 0,20 / contrato',cls(totPts))+
+      k('Retorno sobre o capital',(pct>=0?'+':'−')+Math.abs(pct).toFixed(2)+'%','Base inicial '+money(cap)+' · 1R='+S.risk.refStop+' pts',cls(pct));
+
+    /* Substitui os cards de saques/aportes/"hoje" em #kpis por métricas puras de backtest (preservando índices 5 e 6 usados por renderPerf) */
+    var kk=document.querySelectorAll('#kpis>.k');
+    setKpiCard(kk[0],'Capital final simulado',money(sm.capitalAtual),'Inicial '+money(cap)+' (ajuste em Capital & regras)',cls(sm.capitalAtual));
+    setKpiCard(kk[1],'Resultado bruto',money(sm.grossTotal),'Soma bruta antes de taxas e IRRF',cls(sm.grossTotal));
+    setKpiCard(kk[2],'Resultado líquido',money(sm.netTrades),'Após custos operacionais e IRRF 1%',cls(sm.netTrades));
+    setKpiCard(kk[3],'Custos + IRRF (1%)',money(sm.costs+sm.irrf),'Taxas: '+money(sm.costs)+' · IRRF: '+money(sm.irrf),'am');
+    var avgDay=nd?(sm.netTrades/nd):0;
+    setKpiCard(kk[7],'Média por dia operado',money(avgDay),nd+' dia(s) com operação no backtest',cls(avgDay));
+    if($x('eq-sub'))$x('eq-sub').textContent='Evolução do capital simulado ao longo do backtest (após custos e IRRF)';
+  }
+  var _rn=window.render;
+  window.render=function(){
+    var r=_rn.apply(this,arguments);
+    try{syncDt();updateSummary()}catch(e){console.error(e)}
+    return r;
+  };
+
+  /* ENTRADA RÁPIDA: salvar mantém data, setup, contratos, stop/alvo e critérios; só limpa pontos, MEP e notas */
+  var baseSave=window.saveTrade;
+  var KEEP=['dt','dir','ct','res','ts','setup','candle','sp','tp'];
+  window.saveTrade=function(ev){
+    if(ev&&ev.preventDefault)ev.preventDefault();
+    var snap={},qs={},i;
+    KEEP.forEach(function(id){var el=$x(id);if(el)snap[id]=el.value});
+    for(i=2;i<=7;i++)qs[i]=(i===3)?true:$x('q'+i).checked;
+    var n0=S.trades.length,tabOrig=window.tab;
+    window.tab=function(){};                                   /* permanece em Novo trade */
+    try{baseSave.call(this,ev)}finally{window.tab=tabOrig}
+    if(S.trades.length>n0){
+      KEEP.forEach(function(id){var el=$x(id);if(el&&snap[id]!==undefined)el.value=snap[id]});
+      if(dtEl)dtEl.dispatchEvent(new Event('input',{bubbles:true}));
+      for(i=2;i<=7;i++)$x('q'+i).checked=qs[i];
+      if(typeof tie==='function')tie();
+      prev();
+      var p=$x('pts');if(p)p.focus();
+      toast('✅ Trade #'+S.trades.length+' registrado — pronto para o próximo');
+    }
+  };
+
+  /* botão Zerar Backtest na aba Capital & regras */
+  var bkBtns=document.querySelector('#t-risk .btns');
+  if(bkBtns){
+    var wb=document.createElement('button');
+    wb.type='button';wb.className='dng';
+    wb.textContent='🗑 Zerar trades do Backtest';
+    wb.addEventListener('click',function(){
+      if($x('bt-wipe-pop'))return;
+      var el=document.createElement('div');el.id='bt-wipe-pop';el.setAttribute('role','alertdialog');el.setAttribute('aria-modal','true');
+      el.style.cssText='position:fixed;inset:0;z-index:9500;display:grid;place-items:center;padding:20px;background:rgba(3,6,12,.6);backdrop-filter:blur(3px)';
+      el.innerHTML='<div class="card" style="max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px;border-color:var(--l)"><div><h2>Zerar o Backtest?</h2><p class="m" style="margin-top:4px">Apaga apenas os <b>'+S.trades.length+'</b> trade(s) deste ambiente de Backtest. Seus trades reais no CheckTrader principal <b>não</b> são afetados. Baixe um backup (.json) antes se quiser guardar este estudo.</p></div><div class="btns"><button type="button" id="btw-no">Cancelar</button><button type="button" class="dng" id="btw-yes">Sim, zerar Backtest</button></div></div>';
+      document.body.appendChild(el);
+      $x('btw-no').onclick=function(){el.remove()};
+      $x('btw-yes').onclick=function(){el.remove();S.trades=[];S.taxStatus={};dtTouched=false;save();render();renderHist();toast('🗑 Backtest zerado')};
+    });
+    bkBtns.appendChild(wb);
+  }
+
+  /* backup com nome próprio (a partir de S em memória, já que localStorage fica criptografado) */
+  window.exportarBackup=function(){
+    var data=JSON.stringify(S,null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='Backtest_Backup_'+todayStr()+'.json';a.click();URL.revokeObjectURL(url);
+  };
+
+  syncDt();updateSummary();
+}
+})();
+</script>
+
 </body>
 </html>
 
