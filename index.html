@@ -487,12 +487,13 @@ svg#eq,svg#bar-chart{touch-action:pan-y;-webkit-user-select:none;user-select:non
   #tax-months-body td:nth-child(5)::before{content:"IRRF acum."}
   #tax-months-body td:nth-child(6)::before{content:"DARF gerada"}
 
-  #sb tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name del" "desc n"}
+  #sb tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name n" "desc desc" "del del";gap:6px 10px}
   #sb td:nth-child(1){grid-area:name}
   #sb td:nth-child(2){grid-area:desc;font-size:12px}
-  #sb td:nth-child(3){grid-area:n;text-align:right;font-size:12px}
+  #sb td:nth-child(3){grid-area:n;text-align:right;font-size:12px;white-space:nowrap}
   #sb td:nth-child(3)::after{content:" trades";color:var(--m);font-family:var(--font)}
-  #sb td:nth-child(4){grid-area:del;justify-self:end}
+  #sb td:nth-child(4){grid-area:del;justify-self:stretch;padding-top:6px;border-top:1px solid var(--b)}
+  #sb td:nth-child(4) .setup-acts{justify-content:flex-end;flex-wrap:wrap}
 
   .rep-t tr{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"key key key net" "n wr tqs tqs";gap:3px 14px}
   .rep-t td:nth-child(1){grid-area:key}
@@ -505,6 +506,21 @@ svg#eq,svg#bar-chart{touch-action:pan-y;-webkit-user-select:none;user-select:non
   .rep-t td:nth-child(3)::before{content:"Win ";color:var(--m);font-family:var(--font)}
   .rep-t td:nth-child(4)::before{content:"TQS ";color:var(--m);font-family:var(--font);font-weight:400}
 }
+
+/* Reordenação de setups */
+.setup-name-cell{display:flex;align-items:center;gap:8px;min-width:0}
+.setup-grip{color:var(--m);opacity:.55;cursor:grab;user-select:none;font-size:14px;line-height:1;padding:2px;flex:none;letter-spacing:-2px}
+.setup-grip:active{cursor:grabbing}
+.setup-ord{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:6px;background:var(--i);border:1px solid var(--b);color:var(--m);font:600 11px/1 var(--mono);flex:none}
+.setup-acts{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.setup-mv-grp{display:inline-flex;align-items:center;gap:2px;margin-right:2px}
+.mv-btn{min-width:30px;min-height:30px;padding:0 7px;border-radius:7px;font-size:13px;line-height:1;color:var(--t);background:var(--c2);border:1px solid var(--b2)}
+.mv-btn:hover:not(:disabled){border-color:var(--a);color:var(--a);background:var(--a-bg)}
+.mv-btn:disabled{opacity:.3;cursor:not-allowed}
+#sb tr[draggable="true"]{transition:background-color .14s ease,opacity .14s ease,box-shadow .14s ease}
+#sb tr.dragging{opacity:.42}
+#sb tr.drag-over td{box-shadow:inset 0 2px 0 0 var(--a);background:color-mix(in srgb,var(--a) 8%,transparent)}
+@media(max-width:640px){.setup-grip{display:none}.mv-btn{min-width:34px;min-height:34px}}
 </style>
 <style id="streak-layout-fix">
 
@@ -752,7 +768,7 @@ html.ct-locked #ct-gate{display:grid}
       <label class="ct-chk"><input type="checkbox" id="ct-remember"> Lembrar neste dispositivo por 30 dias</label>
       <button type="submit" class="pri" id="ct-go">Entrar</button>
       <p id="ct-err" class="ct-err" role="alert"></p>
-      <div class="ct-links"><a id="ct-first">Primeiro acesso / gerar chaves</a><a id="ct-reset">Limpar login salvo neste dispositivo</a></div>
+      <div class="ct-links"><a id="ct-reset">Limpar login salvo neste dispositivo</a></div>
     </form>
 
     <form id="ct-v-setup" hidden autocomplete="off">
@@ -984,7 +1000,6 @@ async function doSetup(ev){
 function bindUI(){
   $g('ct-v-login').addEventListener('submit',doLogin);
   $g('ct-v-setup').addEventListener('submit',doSetup);
-  $g('ct-first').addEventListener('click',function(){view('ct-v-setup');$g('ct-s-out').hidden=true});
   $g('ct-back').addEventListener('click',showLogin);
   $g('ct-s-done').addEventListener('click',showLogin);
   $g('ct-retry').addEventListener('click',showLogin);
@@ -1406,6 +1421,8 @@ boot().catch(function(){fatal('Erro ao iniciar a proteção. Recarregue a págin
         <label>Máx. contratos por operação<input type="number" id="r-mc" step="1" min="1" required></label>
         <label>Máx. trades por dia<input type="number" id="r-mt" step="1" min="1" required></label>
         <label>Stop de referência — 1R (pts)<input type="number" id="r-stop" step="any" min="1" inputmode="decimal" required><span class="m">Padrão usado na Análise em R quando o stop do trade não for informado (ex: 150 pts).</span></label>
+        <label><span>Stop planejado padrão (pts) <span class="m">(opcional)</span></span><input type="number" id="r-def-stop" step="any" min="0" inputmode="decimal" placeholder="Ex: 150"><span class="m">Pré-preenche o Stop planejado em Novo trade (você pode editar em cada operação).</span></label>
+        <label><span>Alvo planejado padrão (pts) <span class="m">(opcional)</span></span><input type="number" id="r-def-tgt" step="any" min="0" inputmode="decimal" placeholder="Ex: 300"><span class="m">Pré-preenche o Alvo planejado em Novo trade (você pode editar em cada operação).</span></label>
       </div>
       <div><button class="pri" type="submit">Salvar regras</button></div>
     </form>
@@ -1454,7 +1471,7 @@ boot().catch(function(){fatal('Erro ao iniciar a proteção. Recarregue a págin
 <!-- SETUPS -->
 <section id="t-setups" hidden>
   <div class="card">
-    <div class="card-h"><div><h2>Setups operacionais</h2><p class="m">Aparecem no formulário de trade e nas matrizes de correlação.</p></div></div>
+    <div class="card-h"><div><h2>Setups operacionais</h2><p class="m">Use as setas ↑/↓ ou arraste as linhas para definir a ordem — essa mesma ordem aparece ao lançar um novo trade.</p></div></div>
     <form class="row" onsubmit="addSetup(event)" style="margin-bottom:16px">
       <label>Nome do setup<input id="sn" required maxlength="40" placeholder="Ex: Pullback na VWAP"></label>
       <label><span>Descrição / regras <span class="m">(opcional)</span></span><input id="sd" maxlength="120" placeholder="Quando entrar, onde fica o stop…"></label>
@@ -1517,7 +1534,7 @@ const DEF={
   cashflows:[],
   taxStatus:{}, 
   cost:0.5,
-  risk:{cap:10000,loss:300,gain:600,mc:5,mt:10,refStop:150},
+  risk:{cap:10000,loss:300,gain:600,mc:5,mt:10,refStop:150,defStop:null,defTgt:null},
   cleanRule:{ctMode:'FIXED_1',maxCt:1,minTqs:8,emotions:['Focado / Disciplinado','Paciente'],noErrs:false},
   rCutoffDate:'',
   setups:[
@@ -1685,10 +1702,14 @@ const TABS=[
 ];
 $('nav').innerHTML=TABS.map(([k,l])=>`<button type="button" data-t="${k}" onclick="tab('${k}')">${l}</button>`).join('');
 function tab(k){
+  if(typeof hideAllChartTips==='function')hideAllChartTips();
   const wasHidden=$('t-'+k)&&$('t-'+k).hidden;
   TABS.forEach(([t])=>{$('t-'+t).hidden=t!==k;document.querySelector(`[data-t=${t}]`).classList.toggle('on',t===k)});
   if(wasHidden)window.scrollTo({top:0,behavior:'instant'});
-  if(k==='trade'&&$('dt')&&!window.__BT)$('dt').value=nowLocalISO();
+  if(k==='trade'){
+    if($('dt')&&!window.__BT)$('dt').value=nowLocalISO();
+    if(typeof applyDefaultStopTgt==='function')applyDefaultStopTgt(false);
+  }
   if(k==='hist')renderHist();
   if(k==='rep'){if(repPreset==='ALL')syncRepDatesAll();renderRep();}
   if(k==='setups')renderSetups();
@@ -1995,11 +2016,35 @@ window.saveCleanRule=function(e){
   save();render();if(!$('t-rep').hidden)renderRep();
   toast('✅ Critérios de Trade Limpo salvos');
 };
+function syncRiskInputs(){
+  const R=(S&&S.risk)||DEF.risk;
+  Object.entries({
+    'r-cap':R.cap,'r-loss':R.loss,'r-gain':R.gain,'r-mc':R.mc,'r-mt':R.mt,'r-stop':R.refStop,
+    'r-def-stop':(+R.defStop>0)?+R.defStop:'',
+    'r-def-tgt':(+R.defTgt>0)?+R.defTgt:''
+  }).forEach(([k,v])=>{if($(k))$(k).value=v});
+}
+function applyDefaultStopTgt(force){
+  const sp=$('sp'),tp=$('tp'),R=(S&&S.risk)||{};
+  const ds=(+R.defStop>0)?String(+R.defStop):'';
+  const dt=(+R.defTgt>0)?String(+R.defTgt):'';
+  if(sp&&(force||sp.value===''))sp.value=ds;
+  if(tp&&(force||tp.value===''))tp.value=dt;
+  if(typeof prev==='function')prev();
+}
 function saveRisk(e){
   e.preventDefault();
   const rs=Math.max(1,num('r-stop')||150);
-  S.risk={cap:num('r-cap'),loss:num('r-loss'),gain:num('r-gain'),mc:parseInt($('r-mc').value),mt:parseInt($('r-mt').value),refStop:rs};
-  save();render();if(!$('t-rep').hidden)renderRep();toast('✅ Regras de risco salvas');
+  const ds=num('r-def-stop'), dt=num('r-def-tgt');
+  S.risk={
+    cap:num('r-cap'),loss:num('r-loss'),gain:num('r-gain'),
+    mc:parseInt($('r-mc').value),mt:parseInt($('r-mt').value),
+    refStop:rs,
+    defStop:ds>0?ds:null,
+    defTgt:dt>0?dt:null
+  };
+  applyDefaultStopTgt(true);
+  save();render();if(!$('t-rep').hidden)renderRep();toast('✅ Regras de risco e padrões salvos');
 }
 function addSetup(e){
   e.preventDefault();const n=$('sn').value.trim();if(!n)return;
@@ -2022,19 +2067,67 @@ function delSetup(i){
   $('dels-yes').onclick=()=>{close();S.setups.splice(i,1);save();fillSetups();renderSetups();toast('🗑 Setup removido')};
   $('dels-no').focus();
 }
-function fillSetups(){
-  const cur=$('setup').value,f=$('fs').value;
+function fillSetups(resetTradeSel){
+  const cur=resetTradeSel?'':$('setup').value,f=$('fs').value;
   $('setup').innerHTML=S.setups.length?S.setups.map(s=>`<option>${esc(s.n)}</option>`).join(''):'<option value="">(cadastre um setup)</option>';
-  if(S.setups.some(s=>s.n===cur))$('setup').value=cur;
+  if(cur&&S.setups.some(s=>s.n===cur))$('setup').value=cur;
   $('fs').innerHTML='<option value="">Todos os setups</option>'+S.setups.map(s=>`<option>${esc(s.n)}</option>`).join('');
-  $('fs').value=f;
+  $('fs').value=(f&&S.setups.some(s=>s.n===f))?f:'';
+}
+function moveSetup(fromIdx,toIdx,focusDir){
+  if(fromIdx===toIdx||fromIdx<0||toIdx<0||fromIdx>=S.setups.length||toIdx>=S.setups.length)return;
+  const [item]=S.setups.splice(fromIdx,1);
+  S.setups.splice(toIdx,0,item);
+  save();
+  fillSetups(!!($('t-trade')&&$('t-trade').hidden));
+  renderSetups();
+  if(focusDir){
+    const btn=document.querySelector(`#sb tr[data-si="${toIdx}"] button[data-mv="${focusDir}"]`);
+    if(btn&&!btn.disabled)btn.focus();
+    else{const alt=document.querySelector(`#sb tr[data-si="${toIdx}"] button[data-mv]:not([disabled])`);if(alt)alt.focus();}
+  }
+}
+let _setupDragIdx=-1;
+function initSetupDrag(){
+  const tb=$('sb');if(!tb||tb._dragBound)return;
+  tb._dragBound=true;
+  const clearOver=()=>tb.querySelectorAll('tr.drag-over').forEach(r=>r.classList.remove('drag-over'));
+  tb.addEventListener('dragstart',e=>{
+    const tr=e.target.closest('tr[data-si]');
+    if(!tr||e.target.closest('button')){e.preventDefault();return;}
+    _setupDragIdx=+tr.dataset.si;
+    tr.classList.add('dragging');
+    try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(_setupDragIdx));}catch(err){}
+  });
+  tb.addEventListener('dragover',e=>{
+    if(_setupDragIdx<0)return;
+    const tr=e.target.closest('tr[data-si]');if(!tr)return;
+    e.preventDefault();
+    try{e.dataTransfer.dropEffect='move';}catch(err){}
+    if(+tr.dataset.si!==_setupDragIdx){clearOver();tr.classList.add('drag-over');}
+  });
+  tb.addEventListener('dragleave',e=>{
+    const tr=e.target.closest('tr[data-si]');
+    if(tr&&!tr.contains(e.relatedTarget))tr.classList.remove('drag-over');
+  });
+  tb.addEventListener('drop',e=>{
+    const tr=e.target.closest('tr[data-si]');clearOver();
+    if(!tr||_setupDragIdx<0)return;
+    e.preventDefault();
+    const to=+tr.dataset.si,from=_setupDragIdx;_setupDragIdx=-1;
+    if(from!==to)moveSetup(from,to);
+  });
+  tb.addEventListener('dragend',()=>{
+    _setupDragIdx=-1;clearOver();
+    tb.querySelectorAll('tr.dragging').forEach(r=>r.classList.remove('dragging'));
+  });
 }
 function editSetup(i){
   const st=S.setups[i];if(!st)return;
   const old=document.getElementById('edt-setup-pop');if(old)old.remove();
   const el=document.createElement('div');el.id='edt-setup-pop';el.setAttribute('role','alertdialog');el.setAttribute('aria-modal','true');
   el.style.cssText='position:fixed;inset:0;z-index:9500;display:grid;place-items:center;padding:20px;background:rgba(3,6,12,.6);backdrop-filter:blur(3px)';
-  el.innerHTML=`<div class="card" style="max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px"><div><h2>Editar setup</h2><p class="m" style="margin-top:4px">Altere o nome ou descrição. Trades antigos com esse setup serão atualizados.</p></div><div class="fgrid"><label class="full">Nome do setup<input id="ed-sn" value="${esc(st.n)}" required maxlength="40"></label><label class="full">Descrição / regras<input id="ed-sd" value="${esc(st.d||'')}" maxlength="120"></label></div><div class="btns"><button type="button" class="pri" id="edts-ok">Salvar</button><button type="button" id="edts-no">Cancelar</button></div></div>`;
+  el.innerHTML=`<div class="card" style="max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px"><div><h2>Editar setup</h2><p class="m" style="margin-top:4px">Altere o nome ou descrição. Todos os trades antigos com esse setup serão atualizados automaticamente no histórico e nos relatórios.</p></div><div class="fgrid"><label class="full">Nome do setup<input id="ed-sn" value="${esc(st.n)}" required maxlength="40"></label><label class="full">Descrição / regras<input id="ed-sd" value="${esc(st.d||'')}" maxlength="120"></label></div><div class="btns"><button type="button" class="pri" id="edts-ok">Salvar</button><button type="button" id="edts-no">Cancelar</button></div></div>`;
   document.body.appendChild(el);
   const close=()=>{el.remove();document.removeEventListener('keydown',onKey)};
   const onKey=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',onKey);
@@ -2043,16 +2136,26 @@ function editSetup(i){
   $('edts-ok').onclick=()=>{
     const nn=$('ed-sn').value.trim(),nd=$('ed-sd').value.trim();if(!nn)return;
     if(nn.toLowerCase()!==st.n.toLowerCase() && S.setups.some(s=>s.n.toLowerCase()===nn.toLowerCase())){toast('Já existe outro setup com esse nome.');return;}
-    const oldName=st.n; st.n=nn; st.d=nd;
-    S.trades.forEach(t=>{if(t.setup===oldName)t.setup=nn;});
-    save();fillSetups();renderSetups();renderHist();if(!$('t-rep').hidden)renderRep();
-    close();toast('✅ Setup atualizado');
+    const oldName=st.n;
+    const prevSetupSel=$('setup')?$('setup').value:'';
+    const prevHistFilter=$('fs')?$('fs').value:'';
+    st.n=nn; st.d=nd;
+    let moved=0;
+    S.trades.forEach(t=>{if(t.setup===oldName){t.setup=nn;moved++;}});
+    if(oldName!==nn && typeof window.renameRSetupFilter==='function') window.renameRSetupFilter(oldName,nn);
+    save();fillSetups();
+    if($('setup')&&prevSetupSel===oldName)$('setup').value=nn;
+    if($('fs')&&prevHistFilter===oldName)$('fs').value=nn;
+    renderSetups();render();renderHist();if(!$('t-rep').hidden)renderRep();
+    close();toast(oldName!==nn&&moved?`✅ Setup atualizado (${moved} trade${moved>1?'s':''} no histórico)`:'✅ Setup atualizado');
   };
   $('ed-sn').focus();
 }
 
 function renderSetups(){
-  $('sb').innerHTML=S.setups.map((s,i)=>`<tr><td><b>${esc(s.n)}</b></td><td class="m">${esc(s.d)||'—'}</td><td class="mono">${S.trades.filter(t=>t.setup===s.n).length}</td><td><div style="display:flex;gap:6px;justify-content:flex-end"><button type="button" class="sm" onclick="editSetup(${i})">Editar</button><button type="button" class="dng" onclick="delSetup(${i})">Remover</button></div></td></tr>`).join('')||'<tr><td colspan="4" class="m">Nenhum setup cadastrado.</td></tr>';
+  const last=S.setups.length-1;
+  $('sb').innerHTML=S.setups.map((s,i)=>`<tr data-si="${i}" draggable="true"><td><div class="setup-name-cell"><span class="setup-grip" title="Arraste para reordenar" aria-hidden="true">⋮⋮</span><span class="setup-ord">${i+1}</span><b>${esc(s.n)}</b></div></td><td class="m">${esc(s.d)||'—'}</td><td class="mono">${S.trades.filter(t=>t.setup===s.n).length}</td><td><div class="setup-acts"><span class="setup-mv-grp" role="group" aria-label="Ordenar ${esc(s.n)}"><button type="button" class="sm mv-btn" data-mv="up" onclick="moveSetup(${i},${i-1},'up')" ${i===0?'disabled':''} title="Subir na lista" aria-label="Subir ${esc(s.n)}">↑</button><button type="button" class="sm mv-btn" data-mv="down" onclick="moveSetup(${i},${i+1},'down')" ${i===last?'disabled':''} title="Descer na lista" aria-label="Descer ${esc(s.n)}">↓</button></span><button type="button" class="sm" onclick="editSetup(${i})">Editar</button><button type="button" class="dng" onclick="delSetup(${i})">Remover</button></div></td></tr>`).join('')||'<tr><td colspan="4" class="m">Nenhum setup cadastrado.</td></tr>';
+  initSetupDrag();
 }
 
 /* Lógica do Gráfico de Barras Mensal */
@@ -2135,15 +2238,36 @@ function yAxis(ticks, Y, PL, W, PR, zeroStrong) {
 const gutter = ticks => Math.ceil(Math.max(...ticks.map(t => moneyInt(t).length)) * 6.3) + 14;
 
 function hideTip(k) {
-  const t = $(k + '-tip'); if (t) { t.classList.remove('on'); }
+  const t = $(k + '-tip');
+  if (t) {
+    t.classList.remove('on');
+    t.hidden = true;
+    const wrap = t.parentNode;
+    if (wrap && wrap.querySelectorAll) {
+      wrap.querySelectorAll('[id$="-hx"],[id$="-hd"]').forEach(el => el.setAttribute('visibility', 'hidden'));
+    }
+  }
   ['-hx', '-hd'].forEach(s => { const el = $(k + s); if (el) el.setAttribute('visibility', 'hidden'); });
+}
+function hideAllChartTips(exceptTipId) {
+  document.querySelectorAll('.chart-tip.on').forEach(t => {
+    if (exceptTipId && t.id === exceptTipId) return;
+    t.classList.remove('on');
+    t.hidden = true;
+    const wrap = t.parentNode;
+    if (wrap && wrap.querySelectorAll) {
+      wrap.querySelectorAll('[id$="-hx"],[id$="-hd"]').forEach(el => el.setAttribute('visibility', 'hidden'));
+    }
+  });
 }
 function placeTip(k, x, y, html) {
   const tip = $(k + '-tip'), wrap = tip.parentNode;
+  hideAllChartTips(tip.id);
   tip.innerHTML = html; tip.hidden = false; tip.classList.add('on');
   const tw = tip.offsetWidth, th = tip.offsetHeight;
-  const l = Math.max(0, Math.min(wrap.clientWidth - tw, x - tw / 2));
-  const t = y - th - 14 < 0 ? y + 16 : y - th - 14;
+  const l = Math.max(0, Math.min(Math.max(0, wrap.clientWidth - tw), x - tw / 2));
+  const rawT = y - th - 14 < 4 ? y + 16 : y - th - 14;
+  const t = Math.max(4, Math.min(Math.max(4, wrap.clientHeight - th - 4), rawT));
   tip.style.transform = `translate3d(${Math.round(l)}px,${Math.round(t)}px,0)`;
 }
 
@@ -2322,7 +2446,11 @@ function paintTaxLegend() {
     el.addEventListener('pointermove', fn);
     el.addEventListener('pointerdown', fn);
     el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hideTip(k); });
+    el.addEventListener('mouseleave', () => hideTip(k));
+    el.addEventListener('pointercancel', () => hideTip(k));
   });
+  document.documentElement.addEventListener('mouseleave', () => hideAllChartTips());
+  window.addEventListener('blur', () => hideAllChartTips());
   document.addEventListener('pointerdown', e => {
     if (!e.target.closest || !e.target.closest('#eq')) hideTip('eq');
     if (!e.target.closest || !e.target.closest('#bar-chart')) hideTip('bars');
@@ -3071,9 +3199,8 @@ function applyCloudData(cloudData, skipSave) {
   if (!S.taxStatus) S.taxStatus = {};
   if (!skipSave) originalSave();
   if ($('cost')) $('cost').value = S.cost;
-  Object.entries({'r-cap':S.risk.cap,'r-loss':S.risk.loss,'r-gain':S.risk.gain,'r-mc':S.risk.mc,'r-mt':S.risk.mt,'r-stop':S.risk.refStop}).forEach(([k,v]) => {
-    if ($(k)) $(k).value = v;
-  });
+  syncRiskInputs();
+  applyDefaultStopTgt(false);
   if (typeof syncCleanRuleUI === 'function') syncCleanRuleUI();
   if (repPreset === 'ALL') syncRepDatesAll();
   fillSetups();
@@ -3271,7 +3398,7 @@ async function carregarDaNuvem() {
   $('dt').value=iso;
   $('cf-dt').value=iso;
   $('cost').value=S.cost;
-  Object.entries({'r-cap':S.risk.cap,'r-loss':S.risk.loss,'r-gain':S.risk.gain,'r-mc':S.risk.mc,'r-mt':S.risk.mt,'r-stop':S.risk.refStop}).forEach(([k,v])=>{if($(k))$(k).value=v});
+  syncRiskInputs();
   if(typeof syncCleanRuleUI==='function')syncCleanRuleUI();
   syncRepDatesAll();
   fillSetups();render();prev();prevCash();tab('dash');
@@ -3554,6 +3681,7 @@ function perf(tr){const b=t=>t.baseLiquida,n=tr.length,tot=tr.reduce((a,t)=>a+b(
 /* ---------- DOM ---------- */
 const chips=ERRS.map((n,i)=>`<label class="chip"><input type="checkbox" id="e${i}"> ${n}</label>`).join('');
 $('tl').insertAdjacentHTML('beforebegin','<label>Stop planejado (pts)<input type="number" id="sp" min="0" step="any" inputmode="decimal" placeholder="Ex: 100" oninput="prev()"></label><label>Alvo planejado (pts)<input type="number" id="tp" min="0" step="any" inputmode="decimal" placeholder="Ex: 200"></label>');
+if(typeof applyDefaultStopTgt==='function')applyDefaultStopTgt(false);
 $('nt').closest('label').insertAdjacentHTML('beforebegin','<div class="full"><span class="m">Erros de execução (marque os que ocorreram)</span><div class="chips" style="margin-top:6px">'+chips+'</div></div>');
 document.querySelector('#t-trade .sum-total').insertAdjacentHTML('beforebegin','<div class="sum-row"><span>Risco planejado</span><b id="prk" class="mono"></b></div><div class="sum-row"><span>Resultado em R</span><b id="prr" class="mono"></b></div>');
 $('pi').previousElementSibling.textContent='IRRF 1% (estimado; recalculado pelo dia)';
@@ -3723,7 +3851,7 @@ const _pv=prev;prev=function(){_pv();v4Prev();$('pts').setCustomValidity($('res'
 const _rn=render;render=function(){ensure();recalc();_rn();renderPerf()};
 const _rr=renderRep;renderRep=function(){_rr();renderRepX()};
 const _st=saveTrade;saveTrade=function(e){const n0=S.trades.length,cd=$('candle').value,sp=num('sp'),tp=num('tp'),errs=ERRS.filter((_,i)=>$('e'+i).checked);_st(e);
- if(S.trades.length>n0){const t=S.trades.reduce((a,b)=>b.id>a.id?b:a),risk=sp>0?sp*t.contracts*0.2:0;Object.assign(t,{candle:cd,stopPts:sp||null,tgtPts:tp||null,risk,rMult:risk>0?+(t.baseLiquida/risk).toFixed(2):null,errs});save();render();ERRS.forEach((_,i)=>$('e'+i).checked=false);$('sp').value='';$('tp').value='';$('candle').value=''}};
+ if(S.trades.length>n0){const t=S.trades.reduce((a,b)=>b.id>a.id?b:a),risk=sp>0?sp*t.contracts*0.2:0;Object.assign(t,{candle:cd,stopPts:sp||null,tgtPts:tp||null,risk,rMult:risk>0?+(t.baseLiquida/risk).toFixed(2):null,errs});save();render();ERRS.forEach((_,i)=>$('e'+i).checked=false);if(typeof applyDefaultStopTgt==='function')applyDefaultStopTgt(true);else{$('sp').value='';$('tp').value='';}$('candle').value=''}};
 if(window.__BT){for(let i=TABS.length-1;i>=0;i--)if(TABS[i][0]==='cash')TABS.splice(i,1)}else TABS.splice(TABS.length-1,0,['psi','Rotina & Psicologia']);
 $('nav').innerHTML=TABS.map(([k,l])=>`<button type="button" data-t="${k}" onclick="tab('${k}')">${l}</button>`).join('');
 const _tb=tab;tab=function(k){_tb(k);if(k==='psi'){$('page-title').textContent='Rotina & Psicologia';if(typeof setPsiHistPeriod==='function')setPsiHistPeriod('MONTH',true);renderPsi()}};
@@ -8288,7 +8416,9 @@ main,main>section,.card,#repx,#rep-mep,.g,.g-rep,.mep-g2,.tw{min-width:0;max-wid
 .r-mini-card{padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .r-mini-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .r-mini-h h3{font-size:14.5px;font-weight:700;margin:0;color:var(--t)}
-.r-mini-card .r-svg-wrap{margin-top:auto}
+.r-mini-card .r-svg-wrap{flex:1 1 auto;position:relative;min-height:210px}
+.r-mini-card.r-wk-card .r-svg-wrap{min-height:240px}
+.r-mini-card.r-wk-card .r-svg-wrap svg{position:absolute;inset:0;width:100%;height:100%}
 .r-mini-card .eq-custom-row{margin-bottom:0}
 .r-sw-sm button{min-height:29px;padding:4px 9px;font-size:11.5px;white-space:nowrap}
 .r-curve-sum{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:var(--i);border:1px solid var(--b);font-size:12px}
@@ -8297,6 +8427,8 @@ main,main>section,.card,#repx,#rep-mep,.g,.g-rep,.mep-g2,.tw{min-width:0;max-wid
 .r-curve-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px}
 .r-svg-wrap{position:relative;width:100%;min-width:0}
 .r-svg-wrap svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--font);user-select:none;cursor:crosshair}
+.r-svg-wrap svg#dash-r-eq{height:210px}
+.r-svg-wrap svg#rep-r-eq,.r-svg-wrap svg#rep-r-wk{height:260px}
 
 /* Filtros do Módulo R em Relatórios */
 .r-flt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;align-items:end}
@@ -8732,8 +8864,17 @@ function drawRCurveSVG(svgId,tipId,stats,heightPx,compact){
 }
 
 /* Desenho SVG do Gráfico de Barras de R por Semana */
+function hideRTip(svgId,tipKey){
+  if(typeof hideTip==='function')hideTip(tipKey);
+  else{const t=$(tipKey+'-tip');if(t){t.classList.remove('on');t.hidden=true;}}
+  const hx=$(svgId+'-hx'),hd=$(svgId+'-hd');
+  if(hx)hx.setAttribute('visibility','hidden');
+  if(hd)hd.setAttribute('visibility','hidden');
+}
+
 function drawRWeekBarsSVG(svgId,tipId,weekRows,heightPx,compact){
   const svg=$(svgId);if(!svg)return null;
+  if(tipId)hideRTip(svgId,tipId.replace('-tip',''));
   const data=compact?weekRows.slice(-8):weekRows;
   if(!data.length){
     chartEmpty(svg,heightPx,'Sem semanas operadas no recorte.');
@@ -8742,15 +8883,16 @@ function drawRWeekBarsSVG(svgId,tipId,weekRows,heightPx,compact){
   const {W,H}=chartBox(svg,heightPx);
   let mn=0,mx=0;
   data.forEach(w=>{mn=Math.min(mn,w.st.totalR);mx=Math.max(mx,w.st.totalR);});
-  const ticks=niceTicks(mn,mx,W<480?3:4);
+  const tickCount=H>=230?5:(W<480?3:4);
+  const ticks=niceTicks(mn,mx,tickCount);
   const lo=ticks[0],hi=ticks[ticks.length-1];
   const rTickTxt=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('pt-BR',{maximumFractionDigits:1})+'R';
-  const PL=Math.max(44,Math.ceil(Math.max(...ticks.map(t=>rTickTxt(t).length))*6.5)+12),PR=10,PT=20,PB=28;
+  const PL=Math.max(44,Math.ceil(Math.max(...ticks.map(t=>rTickTxt(t).length))*6.5)+12),PR=10,PT=mx>0?26:16,PB=mn<0?36:28;
   const Y=v=>PT+(H-PT-PB)*(1-(v-lo)/((hi-lo)||1));
   const y0=Y(0);
   const gw=(W-PL-PR)/data.length;
-  const bw=Math.max(8,Math.min(42,gw*0.56));
-  const showVal=gw>=44;
+  const bw=Math.max(10,Math.min(48,gw*0.60));
+  const showVal=gw>=38;
 
   let s=`<rect id="${svgId}-hx" x="0" y="${PT-14}" width="${gw}" height="${H-PT-PB+14}" rx="7" fill="var(--t)" fill-opacity=".05" visibility="hidden"/>`;
   ticks.forEach(t=>{
@@ -8764,9 +8906,9 @@ function drawRWeekBarsSVG(svgId,tipId,weekRows,heightPx,compact){
     const v=w.st.totalR;
     const cx=PL+gw*i+gw/2,x=cx-bw/2,yv=Y(v);
     const col=v>=0?'var(--w)':'var(--l)';
-    s+=`<rect x="${x.toFixed(1)}" y="${Math.min(yv,y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,Math.abs(yv-y0)).toFixed(1)}" rx="4" fill="${col}" fill-opacity=".88"/>`;
+    s+=`<rect x="${x.toFixed(1)}" y="${Math.min(yv,y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(3,Math.abs(yv-y0)).toFixed(1)}" rx="5" fill="${col}" fill-opacity=".88"/>`;
     if(showVal){
-      const ly=v>=0?Math.min(yv,y0)-6:Math.max(yv,y0)+13;
+      const ly=v>=0?Math.max(12,Math.min(yv,y0)-7):Math.min(H-21,Math.max(yv,y0)+14);
       s+=`<text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${col}" font-size="10.5" font-family="var(--mono)" font-weight="700">${fmtR(v,1)}</text>`;
     }
     const shortLbl=ddmm(w.key);
@@ -8783,7 +8925,9 @@ function bindRCurveHover(svgId,tipKey,getGeo){
   el._rBound=true;
   const onMove=e=>{
     const g=getGeo();if(!g||!g.curve||g.curve.length<2)return;
-    const x=e.clientX-el.getBoundingClientRect().left;
+    const rect=el.getBoundingClientRect();
+    const x=e.clientX-rect.left;
+    if(x<0||x>rect.width){hideRTip(svgId,tipKey);return;}
     const i=Math.max(0,Math.min(g.curve.length-1,Math.round((x-g.PL)/g.step)));
     const pt=g.curve[i],cx=g.X(i),cy=g.Y(pt.cum);
     const hx=$(svgId+'-hx'),hd=$(svgId+'-hd');
@@ -8804,7 +8948,9 @@ function bindRCurveHover(svgId,tipKey,getGeo){
   };
   el.addEventListener('pointermove',onMove);
   el.addEventListener('pointerdown',onMove);
-  el.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'){const t=$(tipKey+'-tip');if(t)t.hidden=true;const hx=$(svgId+'-hx'),hd=$(svgId+'-hd');if(hx)hx.setAttribute('visibility','hidden');if(hd)hd.setAttribute('visibility','hidden');}});
+  el.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')hideRTip(svgId,tipKey);});
+  el.addEventListener('mouseleave',()=>hideRTip(svgId,tipKey));
+  el.addEventListener('pointercancel',()=>hideRTip(svgId,tipKey));
 }
 
 function bindRWeekHover(svgId,tipKey,getGeo){
@@ -8812,8 +8958,9 @@ function bindRWeekHover(svgId,tipKey,getGeo){
   el._rBound=true;
   const onMove=e=>{
     const g=getGeo();if(!g||!g.data||!g.data.length)return;
-    const x=e.clientX-el.getBoundingClientRect().left;
-    if(x<g.PL)return;
+    const rect=el.getBoundingClientRect();
+    const x=e.clientX-rect.left;
+    if(x<g.PL||x>rect.width){hideRTip(svgId,tipKey);return;}
     const i=Math.max(0,Math.min(g.data.length-1,Math.floor((x-g.PL)/g.gw)));
     const w=g.data[i],st=w.st;
     const hx=$(svgId+'-hx');
@@ -8828,8 +8975,18 @@ function bindRWeekHover(svgId,tipKey,getGeo){
   };
   el.addEventListener('pointermove',onMove);
   el.addEventListener('pointerdown',onMove);
-  el.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'){const t=$(tipKey+'-tip');if(t)t.hidden=true;const hx=$(svgId+'-hx');if(hx)hx.setAttribute('visibility','hidden');}});
+  el.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')hideRTip(svgId,tipKey);});
+  el.addEventListener('mouseleave',()=>hideRTip(svgId,tipKey));
+  el.addEventListener('pointercancel',()=>hideRTip(svgId,tipKey));
 }
+
+document.addEventListener('pointerdown',e=>{
+  if(!e.target||!e.target.closest)return;
+  if(!e.target.closest('#dash-r-eq'))hideRTip('dash-r-eq','dash-req');
+  if(!e.target.closest('#dash-r-wk'))hideRTip('dash-r-wk','dash-rwk');
+  if(!e.target.closest('#rep-r-eq'))hideRTip('rep-r-eq','rep-req');
+  if(!e.target.closest('#rep-r-wk'))hideRTip('rep-r-wk','rep-rwk');
+});
 
 /* ================= 1) VISÃO ENXUTA NO DASHBOARD (#dash-r-box) ================= */
 function getDashRDateRange(){
@@ -8889,7 +9046,7 @@ function refreshDashRCurve(evaluated){
     `;
   }
 
-  rChartState.dashCurve=drawRCurveSVG('dash-r-eq','dash-req-tip',stC,190,true);
+  rChartState.dashCurve=drawRCurveSVG('dash-r-eq','dash-req-tip',stC,210,true);
   bindRCurveHover('dash-r-eq','dash-req',()=>rChartState.dashCurve);
 }
 
@@ -8945,15 +9102,48 @@ function renderDashR(){
         <div class="r-curve-sum" id="dash-r-eq-kpis"></div>
         <div class="chart-wrap r-svg-wrap"><svg id="dash-r-eq" viewBox="0 0 600 190" role="img" aria-label="Curva em R no Dashboard"></svg><div class="chart-tip" id="dash-req-tip" hidden></div></div>
       </div>
-      <div class="card r-mini-card">
+      <div class="card r-mini-card r-wk-card" id="dash-r-wk-card">
         <div class="r-mini-h"><h3>R por semana (Seg–Sex)</h3><span class="m">Últimas ${Math.min(8,weeks.length)} semana(s)</span></div>
-        <div class="chart-wrap r-svg-wrap"><svg id="dash-r-wk" viewBox="0 0 600 190" role="img" aria-label="R por semana no Dashboard"></svg><div class="chart-tip" id="dash-rwk-tip" hidden></div></div>
+        <div class="chart-wrap r-svg-wrap" id="dash-r-wk-wrap"><svg id="dash-r-wk" viewBox="0 0 600 260" role="img" aria-label="R por semana no Dashboard"></svg><div class="chart-tip" id="dash-rwk-tip" hidden></div></div>
       </div>
     </div>
   `;
+  rChartState.dashWeeksData=weeks;
   refreshDashRCurve(ev);
-  rChartState.dashWeek=drawRWeekBarsSVG('dash-r-wk','dash-rwk-tip',weeks,190,true);
+  rChartState.dashWeek=drawRWeekBarsSVG('dash-r-wk','dash-rwk-tip',weeks,260,true);
   bindRWeekHover('dash-r-wk','dash-rwk',()=>rChartState.dashWeek);
+  observeDashRSize();
+}
+
+let _dashRRo=null,_dashRSizeKey='';
+function redrawDashRCharts(){
+  if(!$('t-dash')||$('t-dash').hidden)return;
+  if($('dash-r-eq'))refreshDashRCurve();
+  if($('dash-r-wk')&&rChartState.dashWeeksData){
+    rChartState.dashWeek=drawRWeekBarsSVG('dash-r-wk','dash-rwk-tip',rChartState.dashWeeksData,260,true);
+  }
+}
+function observeDashRSize(){
+  if(!window.ResizeObserver)return;
+  if(_dashRRo)_dashRRo.disconnect();
+  const wkWrap=$('dash-r-wk-wrap'),eqEl=$('dash-r-eq');
+  if(!wkWrap&&!eqEl)return;
+  const sizeKey=()=>{
+    const wr=wkWrap?wkWrap.getBoundingClientRect():{width:0,height:0};
+    const er=eqEl?eqEl.getBoundingClientRect():{width:0,height:0};
+    return {wr,er,key:`${Math.round(wr.width)}x${Math.round(wr.height)}|${Math.round(er.width)}x${Math.round(er.height)}`};
+  };
+  _dashRSizeKey=sizeKey().key;
+  let raf=0;
+  _dashRRo=new ResizeObserver(()=>{
+    const s=sizeKey();
+    if(s.key===_dashRSizeKey||(s.wr.width<10&&s.er.width<10))return;
+    _dashRSizeKey=s.key;
+    cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(redrawDashRCharts);
+  });
+  if(wkWrap)_dashRRo.observe(wkWrap);
+  if(eqEl)_dashRRo.observe(eqEl);
 }
 
 /* ================= 2) MÓDULO COMPLETO EM RELATÓRIOS (#rep-r-mod) ================= */
@@ -9216,8 +9406,8 @@ function renderRepR(){
     <div class="g-rep">${advCardsHTML}</div>
   `;
 
-  rChartState.repCurve=drawRCurveSVG('rep-r-eq','rep-req-tip',st,250,false);
-  rChartState.repWeek=drawRWeekBarsSVG('rep-r-wk','rep-rwk-tip',weeks,250,false);
+  rChartState.repCurve=drawRCurveSVG('rep-r-eq','rep-req-tip',st,260,false);
+  rChartState.repWeek=drawRWeekBarsSVG('rep-r-wk','rep-rwk-tip',weeks,260,false);
   bindRCurveHover('rep-r-eq','rep-req',()=>rChartState.repCurve);
   bindRWeekHover('rep-r-wk','rep-rwk',()=>rChartState.repWeek);
 }
@@ -9245,6 +9435,7 @@ window.setDashRPeriod=function(p){
       if(eEl&&!eEl.value)eEl.value=dashREnd;
     }
     refreshDashRCurve();
+    requestAnimationFrame(()=>{if($('dash-r-wk')&&rChartState.dashWeeksData)rChartState.dashWeek=drawRWeekBarsSVG('dash-r-wk','dash-rwk-tip',rChartState.dashWeeksData,260,true);});
   }else{
     renderDashR();
   }
@@ -9272,6 +9463,9 @@ window.onRFilterChange=function(key,val){
 window.resetRFilters=function(){
   rFilters.setup='';rFilters.emo='';rFilters.tqs='';rFilters.slot='';rFilters.dir='';rFilters.cleanOnly=false;
   renderRepR();
+};
+window.renameRSetupFilter=function(oldName,newName){
+  if(rFilters.setup===oldName)rFilters.setup=newName;
 };
 window.setRCutoffDate=function(val){
   S.rCutoffDate=String(val||'').trim();
